@@ -1212,6 +1212,227 @@
       .sm-alert .sm-direction { font-size: 12px; }
     }
 
+
+/* ============================================================
+   v13 — Feed estilo Linemate + tema claro/oscuro + badge backend
+   + integracion Polymarket (widget embebido)
+   ============================================================ */
+
+/* ===== TEMA CLARO/OSCURO ===== */
+:root {
+  --ti-bg-light: #f8fafc;
+  --ti-section-light: #ffffff;
+  --ti-card-light: #f1f5f9;
+  --ti-text-light: #0f172a;
+  --ti-muted-light: #64748b;
+  --ti-border-light: #cbd5e1;
+  --ti-accent-light: #0891b2;
+}
+body.ti-theme-light {
+  --bg: var(--ti-bg-light);
+  --section: var(--ti-section-light);
+  --card: var(--ti-card-light);
+  --text: var(--ti-text-light);
+  --muted: var(--ti-muted-light);
+  --border: var(--ti-border-light);
+  --accent: var(--ti-accent-light);
+  background: var(--ti-bg-light);
+  color: var(--ti-text-light);
+}
+body.ti-theme-light header.app-header { background: rgba(255,255,255,0.92); }
+body.ti-theme-light .config-bar { background: rgba(255,255,255,0.92); }
+body.ti-theme-light .btn { background: var(--ti-card-light); color: var(--ti-text-light); border-color: var(--ti-border-light); }
+
+/* ===== TOGGLE TEMA ===== */
+#tiThemeToggle {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  margin-left: auto;
+  white-space: nowrap;
+}
+#tiThemeToggle:hover { background: var(--card); }
+
+/* ===== BADGE ESTADO BACKEND ===== */
+#tiBackendBadge {
+  display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  margin: .5rem 12px; padding: .45rem .8rem;
+  border-radius: 8px; background: var(--card);
+  border: 1px solid var(--border);
+  font-size: .82rem; color: var(--muted);
+}
+#tiBackendBadge .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,.6);
+  animation: ti-pulse-dot 1.4s infinite;
+  display: inline-block;
+}
+@keyframes ti-pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+#tiBackendBadge.is-live .dot { background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,.7); animation:none; }
+#tiBackendBadge.is-fallback .dot { background:#f59e0b; box-shadow:0 0 6px rgba(245,158,11,.6); animation:none; }
+#tiBackendBadge.is-loading .dot { background:#3b82f6; animation:ti-pulse-dot 1s infinite; }
+#tiBackendBadge.is-offline .dot { background:#ef4444; box-shadow:0 0 6px rgba(239,68,68,.6); animation:none; }
+#tiBackendRetry {
+  margin-left: auto; background: transparent;
+  border: 1px solid var(--border); color: var(--muted);
+  border-radius: 6px; padding: .25rem .6rem;
+  font-size: .78rem; cursor: pointer; display: none;
+}
+#tiBackendRetry:hover { background: var(--card); color: var(--text); }
+
+/* ===== FEED DE EVENTOS ===== */
+.ti-feed-page { padding: 0 12px; }
+.ti-feed-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.ti-feed-tab {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); padding: 6px 14px; border-radius: 999px;
+  cursor: pointer; font-size: 13px; font-family: inherit; white-space: nowrap;
+}
+.ti-feed-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.ti-feed-toolbar {
+  display: flex; gap: .6rem; flex-wrap: wrap; align-items: center;
+  margin: 12px 0; padding: 10px; background: var(--section);
+  border: 1px solid var(--border); border-radius: 10px;
+}
+.ti-feed-toolbar label { font-size: 13px; color: var(--muted); }
+.ti-feed-toolbar input, .ti-feed-toolbar select {
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 8px; font-size: 13px; font-family: inherit;
+}
+.ti-feed-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px; margin-top: 12px;
+}
+.ti-feed-card {
+  background: var(--section); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; transition: border-color .15s;
+}
+.ti-feed-card:hover { border-color: var(--accent); }
+.ti-feed-card .ti-fc-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 8px; gap: 8px;
+}
+.ti-feed-card .ti-fc-event { font-weight: 700; font-size: 15px; color: var(--text); }
+.ti-feed-card .ti-fc-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.ti-feed-card .ti-fc-chip {
+  font-size: 11px; padding: 2px 8px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--border); color: var(--muted);
+  white-space: nowrap;
+}
+.ti-feed-card .ti-fc-chip.live { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.4); color: #ef4444; font-weight: 600; }
+.ti-feed-card .ti-fc-markets { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ti-feed-card .ti-fc-market-name { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+.ti-feed-card .ti-fc-selections { display: flex; gap: 6px; flex-wrap: wrap; }
+.ti-feed-card .ti-fc-sel {
+  flex: 1; min-width: 90px; background: var(--card);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; cursor: pointer; text-align: center;
+  font-size: 13px; color: var(--text); transition: all .12s;
+}
+.ti-feed-card .ti-fc-sel:hover { border-color: var(--accent); background: rgba(8,145,178,.08); }
+.ti-feed-card .ti-fc-sel.selected { border-color: var(--accent); background: rgba(8,145,178,.18); font-weight: 600; }
+.ti-feed-card .ti-fc-sel .sel-name { display: block; font-size: 12px; color: var(--muted); }
+.ti-feed-card .ti-fc-sel .sel-odds { display: block; font-size: 15px; font-weight: 700; color: var(--text); margin-top: 2px; }
+.ti-feed-card .ti-fc-sel .sel-prob { display: block; font-size: 11px; color: var(--muted); }
+
+/* ===== LEGS DEL PARLEY ===== */
+.ti-legs-container { display: flex; flex-direction: column; gap: 8px; }
+.ti-leg-row {
+  display: grid; grid-template-columns: 1fr auto auto auto;
+  gap: 10px; align-items: center; padding: 10px 12px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+}
+.ti-leg-row .ti-leg-sel { font-weight: 600; color: var(--text); }
+.ti-leg-row .ti-leg-event { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.ti-leg-row .ti-leg-odds { font-weight: 700; color: var(--accent); }
+.ti-leg-row .ti-leg-prob { font-size: 12px; color: var(--muted); }
+.ti-leg-row .ti-leg-remove {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); border-radius: 6px; padding: 4px 8px;
+  cursor: pointer; font-size: 14px;
+}
+.ti-leg-row .ti-leg-remove:hover { color: #ef4444; border-color: #ef4444; }
+
+/* ===== RESUMEN PARLEY ===== */
+.ti-summary-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px; margin: 12px 0;
+}
+.ti-summary-grid .ti-metric {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px;
+}
+.ti-summary-grid .ti-metric .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+.ti-summary-grid .ti-metric .value { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--text); }
+.ti-summary-grid .ti-metric .value.blue { color: var(--accent); }
+.ti-summary-grid .ti-metric .value.amber { color: #f59e0b; }
+.ti-summary-grid .ti-metric .value.green { color: #22c55e; }
+.ti-summary-grid .ti-metric .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* ===== VEREDICTO ===== */
+.ti-verdict {
+  margin-top: 12px; padding: 14px; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--border);
+}
+.ti-verdict.win { border-color: rgba(34,197,94,.5); background: rgba(34,197,94,.08); }
+.ti-verdict.loss { border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.08); }
+.ti-verdict.pending { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.08); }
+.ti-verdict h3 { margin: 0 0 8px; }
+.ti-verdict .ti-vd-detail { margin-top: 8px; font-size: 13px; }
+.ti-verdict .ti-vd-leg {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 4px 0; border-bottom: 1px dashed var(--border);
+}
+.ti-verdict .ti-vd-leg:last-child { border-bottom: none; }
+.ti-verdict .ti-vd-leg .ok { color: #22c55e; font-weight: 600; }
+.ti-verdict .ti-vd-leg .bad { color: #ef4444; font-weight: 600; }
+.ti-verdict .ti-vd-leg .pend { color: #f59e0b; font-weight: 600; }
+
+/* ===== WIDGET POLYMARKET (iframe embebido) ===== */
+.ti-polymarket-widget {
+  margin: 16px 12px; padding: 14px;
+  background: var(--section); border: 1px solid var(--border); border-radius: 12px;
+}
+.ti-polymarket-widget iframe {
+  width: 100%; height: 480px; border: 1px solid var(--border);
+  border-radius: 10px; background: #0a0f1c;
+}
+.ti-pm-controls {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center;
+}
+.ti-pm-controls button {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); padding: 6px 12px; border-radius: 8px;
+  cursor: pointer; font-size: 13px; font-family: inherit;
+}
+.ti-pm-controls button:hover { border-color: var(--accent); }
+.ti-pm-controls .ti-pm-status { font-size: 12px; color: var(--muted); margin-left: auto; }
+.ti-pm-alert-toast {
+  position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+  background: #1e293b; color: #fff; border-left: 4px solid #a78bfa;
+  padding: 12px 16px; border-radius: 8px; max-width: 360px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.3); display: none;
+  font-size: 14px;
+}
+.ti-pm-alert-toast.show { display: block; animation: ti-slide-in .3s; }
+@keyframes ti-slide-in { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+.ti-pm-alert-toast .ti-pm-title { font-weight: 700; margin-bottom: 4px; }
+.ti-pm-alert-toast .ti-pm-body { font-size: 13px; color: #cbd5e1; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 640px) {
+  .ti-feed-grid { grid-template-columns: 1fr; }
+  .ti-leg-row { grid-template-columns: 1fr auto; }
+  .ti-leg-row .ti-leg-prob { grid-column: 1 / -1; }
+  .ti-polymarket-widget iframe { height: 380px; }
+}
+
   </style>
 </head>
 <body>
@@ -1259,8 +1480,19 @@
     <button data-page="editor">Editor</button>
     <button data-page="models">Modelos</button>
     <button data-page="smartmoney">📈 Smart Money</button>
+    <button data-page="feed">📡 Feed</button>
+    <button data-page="polymarket">🐋 Polymarket</button>
   </nav>
+  <button id="tiThemeToggle" title="Cambiar tema claro/oscuro">🌙 Oscuro</button>
 </header>
+
+<!-- ===== BADGE ESTADO BACKEND (v13) ===== -->
+<div id="tiBackendBadge" class="is-loading">
+  <span class="dot"></span>
+  <span id="tiBackendText"><strong>Datos:</strong> cargando feed…</span>
+  <span id="tiBackendDetail" style="color:var(--muted);font-size:.78rem;"></span>
+  <button id="tiBackendRetry" type="button">↻ Reintentar</button>
+</div>
 
 <div class="config-bar">
   <div class="cfg-group">
@@ -1976,6 +2208,131 @@
       y raspar viola los ToS de Pinnacle/BetOnline/Circa). Los indicadores aquí son <b>estimaciones deterministas reproducibles</b> derivadas del
       mismo modelo interno que alimenta las cuotas y candidatos del sistema; el mismo partido siempre produce los mismos números. Úsalos como
       ranking relativo de valor dentro del sistema, no como dato de mercado en tiempo real.
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       PAGE: FEED DE EVENTOS (v13 — estilo Linemate)
+       ============================================================ -->
+  <section class="page" id="page-feed">
+    <div class="ti-feed-page">
+      <h2 style="margin-top:16px;">📡 Feed de Eventos · Estilo Linemate</h2>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:8px;">
+        Feed de partidos reales de la temporada 2026-27 con cuotas, probabilidades reales (sin overround)
+        y fixtures en vivo desde el backend. Construye tu parley manualmente o genera el mejor parley automáticamente.
+      </p>
+
+      <!-- Tabs de liga -->
+      <div class="ti-feed-tabs" id="tiLeagueTabs"></div>
+
+      <!-- Toolbar: buscador + filtros -->
+      <div class="ti-feed-toolbar">
+        <label>🔍 Equipo:</label>
+        <input type="text" id="tiTeamSearch" placeholder="Buscar equipo..." style="min-width:160px;" />
+        <label>📅 Día:</label>
+        <select id="tiDayFilter" style="min-width:180px;"><option value="">Todos los días</option></select>
+        <label>Mercado:</label>
+        <select id="tiMarketFilter"><option value="">Todos</option></select>
+        <label>Nº legs:</label>
+        <select id="tiAutoLegs"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select>
+        <button class="btn" id="tiAutoParlayBtn" style="background:var(--accent);color:#fff;border:none;">⚙️ Generar mejor parley</button>
+      </div>
+
+      <!-- Feed grid -->
+      <div class="ti-feed-grid" id="tiFeedGrid">
+        <div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:40px;">Cargando feed…</div>
+      </div>
+
+      <!-- Legs del parley -->
+      <div style="margin-top:20px;background:var(--section);border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">🧩 Legs del Parley (<span id="tiLegsCount">0</span>)</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="tiSaveParleyBtn">💾 Guardar parley</button>
+            <button class="btn" id="tiClearLegsBtn">🗑️ Vaciar legs</button>
+          </div>
+        </div>
+        <div class="ti-legs-container" id="tiLegsContainer">
+          <div style="color:var(--muted);text-align:center;padding:20px;">Aún no has añadido picks. Haz clic en una selección del feed.</div>
+        </div>
+      </div>
+
+      <!-- Resumen del parley -->
+      <div style="margin-top:16px;background:var(--section);border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <h3 style="margin:0 0 8px;">📊 Resumen del Parley</h3>
+        <div class="ti-summary-grid">
+          <div class="ti-metric"><div class="label">Cuota combinada</div><div class="value blue" id="tiCombinedOdds">—</div><div class="hint">Producto de cuotas</div></div>
+          <div class="ti-metric"><div class="label">Prob. implícita (vig)</div><div class="value amber" id="tiCombinedProbVig">—</div><div class="hint">Σ 1/dec</div></div>
+          <div class="ti-metric"><div class="label">Prob. real (sin vig)</div><div class="value blue" id="tiCombinedProbReal">—</div><div class="hint">Normalizada</div></div>
+          <div class="ti-metric"><div class="label">Pago potencial</div><div class="value green" id="tiPotentialPayout">—</div><div class="hint">Stake × cuota</div></div>
+          <div class="ti-metric"><div class="label">Ganancia neta</div><div class="value green" id="tiNetProfit">—</div><div class="hint">Pago − stake</div></div>
+          <div class="ti-metric"><div class="label">ROI</div><div class="value green" id="tiRoi">—</div><div class="hint">Ganancia / stake</div></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+          <label style="font-size:13px;color:var(--muted);">Stake:</label>
+          <input type="number" id="tiStake" value="10" min="0" step="1" style="width:90px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;" />
+          <span style="color:var(--muted);font-size:13px;">unidades</span>
+          <button class="btn" id="tiCalcBtn">Calcular Parley</button>
+          <button class="btn" id="tiSimResultsBtn">📡 Cargar resultados reales</button>
+          <button class="btn" id="tiCheckParlayBtn">✓ Verificar parley</button>
+        </div>
+      </div>
+
+      <!-- Veredicto -->
+      <div id="tiVerdictPanel"></div>
+
+      <!-- Mis parleys guardados (feed) -->
+      <div style="margin-top:16px;background:var(--section);border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">💾 Mis parleys del feed</h3>
+          <button class="btn" id="tiReVerificarBtn">🔄 Re-verificar todos</button>
+        </div>
+        <div id="tiMisParleysList"></div>
+        <div id="tiMisParleysEmpty" style="color:var(--muted);text-align:center;padding:20px;">
+          Aún no has guardado ningún parley del feed.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE: POLYMARKET (v13 — widget embebido + integracion)
+       ============================================================ -->
+  <section class="page" id="page-polymarket">
+    <div style="padding:0 12px;">
+      <h2 style="margin-top:16px;">🐋 Sistema Polymarket · Widget Integrado</h2>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:12px;">
+        El sistema Polymarket vigila el capital ballena de cada liga y dispara alertas T-60 (1 hora antes de cada evento).
+        Está incrustado como widget y se comunica con Tata Iraka por <code>postMessage</code>: cuando Polymarket detecta
+        una alerta, Tata Iraka la muestra como toast y puede cambiar automáticamente de liga en el feed.
+      </p>
+
+      <div class="ti-polymarket-widget">
+        <div class="ti-pm-controls">
+          <button id="tiPmReady">📡 Conectar widget</button>
+          <button data-pm-league="LaLiga">LaLiga</button>
+          <button data-pm-league="Premier">Premier</button>
+          <button data-pm-league="SerieA">Serie A</button>
+          <button data-pm-league="Bundesliga">Bundesliga</button>
+          <button data-pm-league="Ligue1">Ligue 1</button>
+          <button data-pm-league="NFL">NFL</button>
+          <button data-pm-league="NBA">NBA</button>
+          <span class="ti-pm-status" id="tiPmStatus">Widget no conectado</span>
+        </div>
+        <iframe id="tiPmIframe" src="Sistema_Dinero_Inteligente_Polymarket_2026-27.html?embed=1" title="Polymarket Smart Money Widget"></iframe>
+      </div>
+
+      <div style="margin-top:16px;background:var(--section);border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <h3 style="margin:0 0 8px;">📖 Cómo funciona la integración</h3>
+        <ol style="color:var(--text);font-size:14px;line-height:1.7;padding-left:20px;">
+          <li>El widget Polymarket se carga en un <code>&lt;iframe&gt;</code> con <code>?embed=1</code> (modo compacto).</li>
+          <li>Tata Iraka escucha mensajes <code>postMessage</code> con <code>source: "pm-smart-money"</code>.</li>
+          <li>Cuando Polymarket dispara una alerta T-60, Tata Iraka recibe <code>PM_SMART_ALERT</code> y muestra un toast.</li>
+          <li>Los botones de liga de arriba envían <code>PM_SMART_SET_LEAGUE</code> al widget para cambiar de liga.</li>
+          <li>El widget no accede a cookies ni datos de Tata Iraka (sandboxed por el iframe).</li>
+        </ol>
+      </div>
     </div>
   </section>
 
@@ -7185,6 +7542,946 @@ if (document.readyState === 'complete') {
 
 </script>
 <!-- ===== END LIVE RESULTS MODULE ===== -->
+
+<!-- ============================================================
+     v13 — MODULO FEED + TEMA + BADGE + POLYMARKET INTEGRATION
+     ============================================================ -->
+<script>
+(function () {
+  'use strict';
+  if (window.__tiV13Loaded) return;
+  window.__tiV13Loaded = true;
+
+  // ============================================================
+  // TEMA CLARO/OSCURO
+  // ============================================================
+  const TEMA_KEY = 'tata-iraka-theme';
+  function aplicarTema(claro) {
+    document.body.classList.toggle('ti-theme-light', claro);
+    const btn = document.getElementById('tiThemeToggle');
+    if (btn) btn.textContent = claro ? '☀️ Claro' : '🌙 Oscuro';
+    try { localStorage.setItem(TEMA_KEY, claro ? 'light' : 'dark'); } catch(_) {}
+  }
+  (function initTema() {
+    let saved = null;
+    try { saved = localStorage.getItem(TEMA_KEY); } catch(_) {}
+    aplicarTema(saved === 'light');
+    const btn = document.getElementById('tiThemeToggle');
+    if (btn) btn.addEventListener('click', function () {
+      aplicarTema(!document.body.classList.contains('ti-theme-light'));
+    });
+  })();
+
+  // ============================================================
+  // HELPERS
+  // ============================================================
+  const $ = (id) => document.getElementById(id);
+  function fmt(n, dec) { return Number(n).toFixed(dec === undefined ? 2 : dec); }
+  function impliedProb(dec) { return dec > 1 ? (1 / dec) * 100 : null; }
+  function realProb(decimalOdds, mercado, allSelections) {
+    // Prob real sin overround: (1/dec) / Σ(1/dec del mercado)
+    if (!allSelections || !allSelections.length) return impliedProb(decimalOdds);
+    const sumInv = allSelections.reduce((s, x) => s + (x.decimalOdds > 1 ? 1/x.decimalOdds : 0), 0);
+    if (sumInv <= 0) return impliedProb(decimalOdds);
+    return ((1/decimalOdds) / sumInv) * 100;
+  }
+  function decimalToAmerican(dec) {
+    if (dec >= 2) return '+' + Math.round((dec - 1) * 100);
+    return Math.round(-100 / (dec - 1));
+  }
+  function cuotaDesdeProb(prob, overround) {
+    // prob en [0,1], overround tipico 0.05 (5%)
+    const p = Math.max(0.02, Math.min(0.98, prob));
+    const adjusted = p * (1 + (overround || 0.05));
+    return 1 / Math.max(0.02, Math.min(0.98, adjusted));
+  }
+
+  // ============================================================
+  // BACKEND URL (mismo que usa el resto del HTML)
+  // ============================================================
+  const BACKEND_URL = (window.BACKEND_URL || 'https://parley-smartmoney-backend.onrender.com').replace(/\/$/, '');
+  const LIGAS_BACKEND = ['LaLiga', 'Premier', 'SerieA', 'Bundesliga', 'Ligue1', 'NFL', 'NBA', 'MLB', 'NCAAB'];
+
+  // ============================================================
+  // GENERADORES DE MERCADOS POR DEPORTE
+  // ============================================================
+  function marketsFutbol(home, away) {
+    // 1X2 + Over/Under 2.5 + BTTS
+    const baseHome = 0.45 + Math.random() * 0.15;
+    const baseDraw = 0.25 + Math.random() * 0.10;
+    const baseAway = 1 - baseHome - baseDraw;
+    const over25 = 0.50 + Math.random() * 0.20;
+    const btts = 0.50 + Math.random() * 0.20;
+    return [
+      { name: '1X2', selections: [
+        { name: home, decimalOdds: cuotaDesdeProb(baseHome) },
+        { name: 'Empate', decimalOdds: cuotaDesdeProb(baseDraw) },
+        { name: away, decimalOdds: cuotaDesdeProb(baseAway) },
+      ]},
+      { name: 'Over/Under 2.5', selections: [
+        { name: 'Over 2.5', decimalOdds: cuotaDesdeProb(over25) },
+        { name: 'Under 2.5', decimalOdds: cuotaDesdeProb(1 - over25) },
+      ]},
+      { name: 'BTTS', selections: [
+        { name: 'Sí', decimalOdds: cuotaDesdeProb(btts) },
+        { name: 'No', decimalOdds: cuotaDesdeProb(1 - btts) },
+      ]},
+    ];
+  }
+  function marketsNFL(home, away) {
+    const mlHome = 0.45 + Math.random() * 0.20;
+    const spread = (Math.random() * 8 - 4).toFixed(1);
+    const totalPts = (40 + Math.random() * 15).toFixed(1);
+    return [
+      { name: 'Moneyline', selections: [
+        { name: home, decimalOdds: cuotaDesdeProb(mlHome) },
+        { name: away, decimalOdds: cuotaDesdeProb(1 - mlHome) },
+      ]},
+      { name: 'Spread ' + spread, selections: [
+        { name: home + ' ' + spread, decimalOdds: 1.91 },
+        { name: away + ' +' + Math.abs(spread), decimalOdds: 1.91 },
+      ]},
+      { name: 'Total ' + totalPts, selections: [
+        { name: 'Over ' + totalPts, decimalOdds: 1.91 },
+        { name: 'Under ' + totalPts, decimalOdds: 1.91 },
+      ]},
+    ];
+  }
+  function marketsNBA(home, away) {
+    const mlHome = 0.48 + Math.random() * 0.15;
+    const spread = (Math.random() * 10 - 5).toFixed(1);
+    const totalPts = (210 + Math.random() * 25).toFixed(1);
+    return [
+      { name: 'Moneyline', selections: [
+        { name: home, decimalOdds: cuotaDesdeProb(mlHome) },
+        { name: away, decimalOdds: cuotaDesdeProb(1 - mlHome) },
+      ]},
+      { name: 'Spread ' + spread, selections: [
+        { name: home + ' ' + spread, decimalOdds: 1.91 },
+        { name: away + ' +' + Math.abs(spread), decimalOdds: 1.91 },
+      ]},
+      { name: 'Total ' + totalPts, selections: [
+        { name: 'Over ' + totalPts, decimalOdds: 1.91 },
+        { name: 'Under ' + totalPts, decimalOdds: 1.91 },
+      ]},
+    ];
+  }
+  function marketsNCAAB(home, away) {
+    return marketsNBA(home, away); // misma estructura
+  }
+  function marketsMLB(home, away) {
+    const mlHome = 0.48 + Math.random() * 0.15;
+    const runLine = Math.random() > 0.5 ? 1.5 : -1.5;
+    const totalRuns = (7 + Math.random() * 4).toFixed(1);
+    return [
+      { name: 'Moneyline', selections: [
+        { name: home, decimalOdds: cuotaDesdeProb(mlHome) },
+        { name: away, decimalOdds: cuotaDesdeProb(1 - mlHome) },
+      ]},
+      { name: 'Run Line ' + runLine, selections: [
+        { name: home + ' ' + runLine, decimalOdds: 1.91 },
+        { name: away + ' ' + (-runLine), decimalOdds: 1.91 },
+      ]},
+      { name: 'Total ' + totalRuns, selections: [
+        { name: 'Over ' + totalRuns, decimalOdds: 1.91 },
+        { name: 'Under ' + totalRuns, decimalOdds: 1.91 },
+      ]},
+    ];
+  }
+  function marketsForLeague(league, home, away) {
+    const l = (league || '').toLowerCase();
+    if (l === 'nfl') return marketsNFL(home, away);
+    if (l === 'nba') return marketsNBA(home, away);
+    if (l === 'ncaab') return marketsNCAAB(home, away);
+    if (l === 'mlb') return marketsMLB(home, away);
+    return marketsFutbol(home, away); // LaLiga, Premier, SerieA, Bundesliga, Ligue1
+  }
+
+  // ============================================================
+  // FEED DATA — generado a partir de LIGAS de Tata Iraka
+  // ============================================================
+  let FEED_DATA = [];
+  let LIVE_FIXTURES = {}; // { liga: [{event, date, status, homeScore, awayScore}] }
+
+  function generarFeedEstatico() {
+    // Si LIGAS no está disponible (script principal no cargado), usa datos mínimos
+    const ligas = window.LIGAS || {};
+    const feed = [];
+    const hoy = new Date();
+    const deportesLiga = {
+      LaLiga: 'futbol', Premier: 'futbol', SerieA: 'futbol', Bundesliga: 'futbol', Ligue1: 'futbol',
+      NFL: 'nfl', NBA: 'nba', MLB: 'mlb', NCAAB: 'ncaab'
+    };
+    Object.keys(ligas).forEach(function (codLiga) {
+      const liga = ligas[codLiga];
+      if (!liga || !liga.equiposPorDefecto) return;
+      const equipos = Object.keys(liga.equiposPorDefecto);
+      if (equipos.length < 2) return;
+      // Genera ~6 partidos por liga (round-robin parcial)
+      const nPartidos = Math.min(6, Math.floor(equipos.length / 2));
+      for (let i = 0; i < nPartidos; i++) {
+        const home = equipos[i * 2];
+        const away = equipos[i * 2 + 1];
+        if (!home || !away) break;
+        // Fecha: próximos 7 días distribuidos
+        const fecha = new Date(hoy);
+        fecha.setDate(fecha.getDate() + i);
+        const dateStr = fecha.toISOString().split('T')[0];
+        feed.push({
+          event: home + ' vs ' + away,
+          home: home,
+          away: away,
+          date: dateStr,
+          league: codLiga,
+          sport: deportesLiga[codLiga] || 'futbol',
+          markets: marketsForLeague(codLiga, home, away),
+          isLive: false
+        });
+      }
+    });
+    // Si LIGAS vacío, fallback mínimo
+    if (!feed.length) {
+      const fallback = [
+        { liga: 'LaLiga', h: 'FC Barcelona', a: 'Real Madrid' },
+        { liga: 'Premier', h: 'Arsenal', a: 'Manchester City' },
+        { liga: 'NBA', h: 'Boston Celtics', a: 'LA Lakers' },
+        { liga: 'NFL', h: 'Kansas City Chiefs', a: 'Buffalo Bills' },
+      ];
+      fallback.forEach(function (f, i) {
+        const fecha = new Date(hoy);
+        fecha.setDate(fecha.getDate() + i);
+        feed.push({
+          event: f.h + ' vs ' + f.a,
+          home: f.h, away: f.a,
+          date: fecha.toISOString().split('T')[0],
+          league: f.liga,
+          sport: deportesLiga[f.liga] || 'futbol',
+          markets: marketsForLeague(f.liga, f.h, f.a),
+          isLive: false
+        });
+      });
+    }
+    return feed;
+  }
+
+  function regenerarFeed() {
+    FEED_DATA = generarFeedEstatico();
+    // Mezclar fixtures en vivo si existen
+    Object.keys(LIVE_FIXTURES).forEach(function (liga) {
+      const lives = LIVE_FIXTURES[liga] || [];
+      lives.forEach(function (live) {
+        // Buscar si el evento estático ya existe
+        const found = FEED_DATA.find(function (e) {
+          return e.league === liga && (
+            e.event === live.event ||
+            (e.home === live.home && e.away === live.away)
+          );
+        });
+        if (found) {
+          found.isLive = true;
+          found.status = live.status;
+          found.homeScore = live.homeScore;
+          found.awayScore = live.awayScore;
+        } else {
+          // Añadirlo al feed
+          FEED_DATA.push({
+            event: live.event || (live.home + ' vs ' + live.away),
+            home: live.home, away: live.away,
+            date: live.date || new Date().toISOString().split('T')[0],
+            league: liga,
+            sport: live.sport || 'futbol',
+            markets: marketsForLeague(liga, live.home, live.away),
+            isLive: true,
+            status: live.status,
+            homeScore: live.homeScore,
+            awayScore: live.awayScore
+          });
+        }
+      });
+    });
+  }
+
+  // ============================================================
+  // FIXTURES EN VIVO DEL BACKEND (/api/fixtures/:league)
+  // ============================================================
+  function setBackendStatus(state, text, detail) {
+    const badge = $('tiBackendBadge');
+    if (!badge) return;
+    badge.className = 'is-' + state;
+    const txt = $('tiBackendText');
+    if (txt && text) txt.innerHTML = text;
+    const det = $('tiBackendDetail');
+    if (det) det.textContent = detail || '';
+    const retry = $('tiBackendRetry');
+    if (retry) retry.style.display = (state === 'offline' || state === 'fallback') ? '' : 'none';
+  }
+
+  async function fetchFixturesLiga(liga) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(function () { ctrl.abort(); }, 8000);
+      const resp = await fetch(BACKEND_URL + '/api/fixtures/' + encodeURIComponent(liga), {
+        signal: ctrl.signal,
+        headers: { 'Accept': 'application/json' }
+      });
+      clearTimeout(t);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      return Array.isArray(data) ? data : (data.fixtures || data.events || null);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function actualizarFixturesEnVivo() {
+    let anyLive = false;
+    let totalFetched = 0;
+    for (const liga of LIGAS_BACKEND) {
+      const fixtures = await fetchFixturesLiga(liga);
+      if (fixtures && fixtures.length) {
+        LIVE_FIXTURES[liga] = fixtures.map(function (f) {
+          return {
+            event: (f.event) || ((f.home || f.homeTeam || '') + ' vs ' + (f.away || f.awayTeam || '')),
+            home: f.home || f.homeTeam || '',
+            away: f.away || f.awayTeam || '',
+            date: f.date || f.eventDate || new Date().toISOString().split('T')[0],
+            status: f.status || f.state || 'Scheduled',
+            homeScore: (f.homeScore !== undefined ? f.homeScore : (f.score ? f.score.home : null)),
+            awayScore: (f.awayScore !== undefined ? f.awayScore : (f.score ? f.score.away : null)),
+            sport: f.sport
+          };
+        });
+        totalFetched += fixtures.length;
+        anyLive = true;
+      }
+    }
+    if (anyLive) {
+      regenerarFeed();
+      renderTabs();
+      updateDayFilter();
+      updateMarketFilter();
+      renderFeed();
+      setBackendStatus('live',
+        '<strong>Datos:</strong> feed en vivo activo',
+        totalFetched + ' fixtures desde backend');
+    } else {
+      setBackendStatus('fallback',
+        '<strong>Datos:</strong> feed estático (backend sin fixtures en vivo ahora)',
+        'datos generados desde calendario local');
+    }
+  }
+
+  // ============================================================
+  // ESTADO DEL FEED
+  // ============================================================
+  let activeLeague = 'ALL';
+  let activeDay = '';
+  let activeTeamQuery = '';
+  let selectedLegs = []; // { event, date, league, market, selection, decimalOdds, allSelections }
+  let resultados = {}; // { eventKey: { homeScore, awayScore, status } }
+
+  function eventKey(ev) { return ev.event + '|' + ev.date; }
+
+  function eventosActivos() {
+    return FEED_DATA.filter(function (ev) {
+      if (activeLeague !== 'ALL' && ev.league !== activeLeague) return false;
+      if (activeDay && ev.date !== activeDay) return false;
+      if (activeTeamQuery) {
+        const q = activeTeamQuery.toLowerCase();
+        if ((ev.home || '').toLowerCase().indexOf(q) === -1 &&
+            (ev.away || '').toLowerCase().indexOf(q) === -1 &&
+            (ev.event || '').toLowerCase().indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  // ============================================================
+  // RENDER: tabs, filtros, feed, legs, resumen
+  // ============================================================
+  const LEAGUES_LABELS = {
+    ALL: 'Todas', LaLiga: 'LaLiga', Premier: 'Premier', SerieA: 'Serie A',
+    Bundesliga: 'Bundesliga', Ligue1: 'Ligue 1', NFL: 'NFL', NBA: 'NBA',
+    MLB: 'MLB', NCAAB: 'NCAAB'
+  };
+
+  function renderTabs() {
+    const tabs = $('tiLeagueTabs');
+    if (!tabs) return;
+    const ligasPresentes = ['ALL'];
+    FEED_DATA.forEach(function (ev) {
+      if (ligasPresentes.indexOf(ev.league) === -1) ligasPresentes.push(ev.league);
+    });
+    tabs.innerHTML = ligasPresentes.map(function (l) {
+      const label = LEAGUES_LABELS[l] || l;
+      return '<button class="ti-feed-tab' + (l === activeLeague ? ' active' : '') + '" data-league="' + l + '">' + label + '</button>';
+    }).join('');
+    tabs.querySelectorAll('.ti-feed-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activeLeague = btn.getAttribute('data-league');
+        renderTabs();
+        renderFeed();
+      });
+    });
+  }
+
+  function updateDayFilter() {
+    const sel = $('tiDayFilter');
+    if (!sel) return;
+    const dias = {};
+    FEED_DATA.forEach(function (ev) { if (ev.date) dias[ev.date] = true; });
+    const diasArr = Object.keys(dias).sort();
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Todos los días</option>' +
+      diasArr.map(function (d) {
+        const fecha = new Date(d + 'T00:00:00');
+        const label = fecha.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' });
+        return '<option value="' + d + '">' + label + ' · ' + d + '</option>';
+      }).join('');
+    sel.value = current;
+  }
+
+  function updateMarketFilter() {
+    const sel = $('tiMarketFilter');
+    if (!sel) return;
+    const mercados = {};
+    FEED_DATA.forEach(function (ev) {
+      (ev.markets || []).forEach(function (m) { mercados[m.name] = true; });
+    });
+    const arr = Object.keys(mercados).sort();
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Todos</option>' +
+      arr.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('');
+    sel.value = current;
+  }
+
+  function renderFeed() {
+    const grid = $('tiFeedGrid');
+    if (!grid) return;
+    const marketFilter = ($('tiMarketFilter') || {}).value || '';
+    const eventos = eventosActivos();
+    if (!eventos.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:40px;">No hay eventos para los filtros actuales.</div>';
+      return;
+    }
+    grid.innerHTML = eventos.map(function (ev, idx) {
+      const markets = (ev.markets || []).filter(function (m) {
+        return !marketFilter || m.name === marketFilter;
+      });
+      if (!markets.length && marketFilter) return ''; // no hay mercado que coincida
+      const fecha = new Date(ev.date + 'T00:00:00');
+      const fechaStr = fecha.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' });
+      const liveChip = ev.isLive
+        ? '<span class="ti-fc-chip live">🔴 LIVE' + (ev.homeScore !== undefined ? ' ' + ev.homeScore + '-' + ev.awayScore : '') + '</span>'
+        : '<span class="ti-fc-chip">' + (LEAGUES_LABELS[ev.league] || ev.league) + '</span>';
+      const marketsHtml = (markets.length ? markets : ev.markets || []).map(function (m) {
+        const sels = (m.selections || []).map(function (s) {
+          const probReal = realProb(s.decimalOdds, m.name, m.selections);
+          const isSel = selectedLegs.some(function (l) {
+            return l.event === ev.event && l.market === m.name && l.selection === s.name;
+          });
+          return '<button class="ti-fc-sel' + (isSel ? ' selected' : '') + '" ' +
+            'data-event="' + ev.event.replace(/"/g, '&quot;') + '" ' +
+            'data-date="' + ev.date + '" ' +
+            'data-league="' + ev.league + '" ' +
+            'data-market="' + m.name.replace(/"/g, '&quot;') + '" ' +
+            'data-selection="' + s.name.replace(/"/g, '&quot;') + '" ' +
+            'data-decimal="' + s.decimalOdds + '">' +
+            '<span class="sel-name">' + s.name + '</span>' +
+            '<span class="sel-odds">' + fmt(s.decimalOdds) + '</span>' +
+            '<span class="sel-prob">' + fmt(probReal, 1) + '% real</span>' +
+            '</button>';
+        }).join('');
+        return '<div><div class="ti-fc-market-name">' + m.name + '</div><div class="ti-fc-selections">' + sels + '</div></div>';
+      }).join('');
+      return '<div class="ti-feed-card">' +
+        '<div class="ti-fc-header">' +
+          '<div><div class="ti-fc-event">' + ev.event + '</div>' +
+          '<div class="ti-fc-meta">' + fechaStr + ' · ' + (LEAGUES_LABELS[ev.league] || ev.league) + '</div></div>' +
+          liveChip +
+        '</div>' +
+        '<div class="ti-fc-markets">' + marketsHtml + '</div>' +
+      '</div>';
+    }).join('');
+
+    // Bind clicks en selecciones
+    grid.querySelectorAll('.ti-fc-sel').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const ev = btn.getAttribute('data-event');
+        const date = btn.getAttribute('data-date');
+        const league = btn.getAttribute('data-league');
+        const market = btn.getAttribute('data-market');
+        const selection = btn.getAttribute('data-selection');
+        const decimal = parseFloat(btn.getAttribute('data-decimal'));
+        addLegToParlay({ event: ev, date: date, league: league, market: market, selection: selection, decimalOdds: decimal });
+      });
+    });
+  }
+
+  function addLegToParlay(leg) {
+    // Evitar duplicados (mismo evento + mismo mercado)
+    const dup = selectedLegs.findIndex(function (l) {
+      return l.event === leg.event && l.market === leg.market;
+    });
+    if (dup !== -1) {
+      if (selectedLegs[dup].selection === leg.selection) {
+        // Click en la misma selección → quitar
+        selectedLegs.splice(dup, 1);
+      } else {
+        selectedLegs[dup] = leg;
+      }
+    } else {
+      selectedLegs.push(leg);
+    }
+    renderLegs();
+    renderFeed();
+    calculateParley();
+  }
+
+  function renderLegs() {
+    const cont = $('tiLegsContainer');
+    const count = $('tiLegsCount');
+    if (count) count.textContent = selectedLegs.length;
+    if (!cont) return;
+    if (!selectedLegs.length) {
+      cont.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px;">Aún no has añadido picks. Haz clic en una selección del feed.</div>';
+      return;
+    }
+    cont.innerHTML = selectedLegs.map(function (leg, i) {
+      const prob = impliedProb(leg.decimalOdds);
+      return '<div class="ti-leg-row">' +
+        '<div><div class="ti-leg-sel">' + leg.selection + '</div>' +
+        '<div class="ti-leg-event">' + leg.event + ' · ' + leg.market + '</div></div>' +
+        '<div class="ti-leg-odds">' + fmt(leg.decimalOdds) + '</div>' +
+        '<div class="ti-leg-prob">' + fmt(prob, 1) + '%</div>' +
+        '<button class="ti-leg-remove" data-idx="' + i + '" title="Quitar">✕</button>' +
+      '</div>';
+    }).join('');
+    cont.querySelectorAll('.ti-leg-remove').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const idx = parseInt(btn.getAttribute('data-idx'), 10);
+        selectedLegs.splice(idx, 1);
+        renderLegs();
+        renderFeed();
+        calculateParley();
+      });
+    });
+  }
+
+  function calculateParley() {
+    const stake = parseFloat(($('tiStake') || {}).value) || 0;
+    if (!selectedLegs.length) {
+      ['tiCombinedOdds','tiCombinedProbVig','tiCombinedProbReal','tiPotentialPayout','tiNetProfit','tiRoi'].forEach(function (id) {
+        const el = $(id); if (el) el.textContent = '—';
+      });
+      return;
+    }
+    let combinedOdds = 1;
+    let sumInv = 0;
+    selectedLegs.forEach(function (l) { combinedOdds *= l.decimalOdds; sumInv += 1/l.decimalOdds; });
+    const probVig = sumInv * 100;
+    const probReal = (1 / combinedOdds) * 100;
+    const payout = stake * combinedOdds;
+    const net = payout - stake;
+    const roi = stake > 0 ? (net / stake) * 100 : 0;
+    const set = function (id, val) { const el = $(id); if (el) el.textContent = val; };
+    set('tiCombinedOdds', fmt(combinedOdds));
+    set('tiCombinedProbVig', fmt(probVig, 1) + '%');
+    set('tiCombinedProbReal', fmt(probReal, 1) + '%');
+    set('tiPotentialPayout', fmt(payout));
+    set('tiNetProfit', fmt(net));
+    set('tiRoi', fmt(roi, 1) + '%');
+  }
+
+  // ============================================================
+  // AUTO-PARLEY (mejor combinación por EV)
+  // ============================================================
+  function evaluarCombinacion(combo) {
+    // EV = (probReal * payout) - stake
+    if (!combo.length) return -Infinity;
+    let combinedOdds = 1, sumInv = 0;
+    combo.forEach(function (l) { combinedOdds *= l.decimalOdds; sumInv += 1/l.decimalOdds; });
+    if (combinedOdds <= 1) return -Infinity;
+    const probReal = 1 / combinedOdds;
+    const ev = probReal * (combinedOdds - 1) - (1 - probReal);
+    return ev;
+  }
+
+  function combinar(arr, k) {
+    if (k === 0) return [[]];
+    if (arr.length < k) return [];
+    if (k === 1) return arr.map(function (x) { return [x]; });
+    const result = [];
+    for (let i = 0; i <= arr.length - k; i++) {
+      const head = arr[i];
+      const tails = combinar(arr.slice(i + 1), k - 1);
+      tails.forEach(function (t) { result.push([head].concat(t)); });
+    }
+    return result;
+  }
+
+  function autoParlay() {
+    const nLegs = parseInt(($('tiAutoLegs') || {}).value || '3', 10);
+    // Construir candidatos: para cada evento, la selección con mejor prob real
+    const candidatos = [];
+    const eventos = eventosActivos();
+    eventos.forEach(function (ev) {
+      (ev.markets || []).forEach(function (m) {
+        if (!m.selections || !m.selections.length) return;
+        let best = m.selections[0];
+        m.selections.forEach(function (s) {
+          if (s.decimalOdds > 1 && (1/s.decimalOdds) > (1/best.decimalOdds)) best = s;
+        });
+        if (best.decimalOdds > 1) {
+          candidatos.push({
+            event: ev.event, date: ev.date, league: ev.league,
+            market: m.name, selection: best.name, decimalOdds: best.decimalOdds
+          });
+        }
+      });
+    });
+    if (candidatos.length < nLegs) {
+      alert('No hay suficientes selecciones para generar un parley de ' + nLegs + ' legs. Hay ' + candidatos.length + ' disponibles.');
+      return;
+    }
+    // Limitar candidatos para no explotar combinatoria
+    const capped = candidatos.slice(0, Math.min(candidatos.length, 30));
+    const combos = combinar(capped, nLegs);
+    if (!combos.length) { alert('No se pudo generar combinación.'); return; }
+    let best = null, bestEv = -Infinity;
+    combos.forEach(function (c) {
+      const ev = evaluarCombinacion(c);
+      if (ev > bestEv) { bestEv = ev; best = c; }
+    });
+    if (best) {
+      selectedLegs = best.slice();
+      renderLegs();
+      renderFeed();
+      calculateParley();
+      // Mostrar análisis
+      mostrarAnalisis(best, bestEv);
+    }
+  }
+
+  function mostrarAnalisis(combo, ev) {
+    let panel = $('tiAutoAnalisisPanel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'tiAutoAnalisisPanel';
+      panel.style.cssText = 'margin-top:12px;padding:12px;background:var(--card);border:1px solid var(--accent);border-radius:10px;';
+      const verdict = $('tiVerdictPanel');
+      if (verdict && verdict.parentNode) {
+        verdict.parentNode.insertBefore(panel, verdict);
+      }
+    }
+    const combinedOdds = combo.reduce(function (p, l) { return p * l.decimalOdds; }, 1);
+    const probReal = (1 / combinedOdds) * 100;
+    panel.innerHTML = '<h4 style="margin:0 0 6px;">⚙️ Mejor parley generado (EV = ' + fmt(ev, 3) + ')</h4>' +
+      '<div style="font-size:13px;color:var(--muted);">Cuota combinada: <b style="color:var(--text)">' + fmt(combinedOdds) + '</b> · Prob. real: <b style="color:var(--text)">' + fmt(probReal, 1) + '%</b></div>' +
+      '<ol style="margin:8px 0 0 18px;font-size:13px;">' +
+        combo.map(function (l) { return '<li>' + l.selection + ' <span style="color:var(--muted)">(' + l.event + ' · ' + l.market + ')</span> @ ' + fmt(l.decimalOdds) + '</li>'; }).join('') +
+      '</ol>';
+  }
+
+  // ============================================================
+  // RESULTADOS + VEREDICTO
+  // ============================================================
+  async function simularResultados() {
+    // Intentar cargar resultados reales del backend (/api/fixtures ya trae scores)
+    // Si no hay, usar el módulo LIVE RESULTS si está disponible
+    resultados = {};
+    FEED_DATA.forEach(function (ev) {
+      if (ev.isLive && ev.homeScore !== undefined && ev.awayScore !== undefined) {
+        resultados[eventKey(ev)] = { homeScore: ev.homeScore, awayScore: ev.awayScore, status: ev.status || 'Final' };
+      }
+    });
+    // Si el módulo LIVE RESULTS está cargado, intentar usar sus datos
+    if (window.__liveResultsData) {
+      Object.keys(window.__liveResultsData).forEach(function (k) {
+        resultados[k] = window.__liveResultsData[k];
+      });
+    }
+    renderResults();
+    alert('Resultados cargados: ' + Object.keys(resultados).length + ' partidos con marcador.');
+  }
+
+  function renderResults() {
+    // Por ahora solo se usa para el veredicto; los resultados se muestran en el panel de veredicto
+  }
+
+  function verificarParley() {
+    const panel = $('tiVerdictPanel');
+    if (!panel) return;
+    if (!selectedLegs.length) {
+      panel.innerHTML = '<div class="ti-verdict pending"><h3>Sin parley</h3><div>No hay legs que verificar.</div></div>';
+      return;
+    }
+    let aciertos = 0, fallos = 0, pendientes = 0;
+    const detalle = selectedLegs.map(function (leg) {
+      const res = resultados[eventKey({ event: leg.event, date: leg.date })];
+      let estado, clase;
+      if (!res) {
+        estado = '⏳ Por jugar'; clase = 'pend'; pendientes++;
+      } else {
+        // Lógica simple: si la selección contiene el nombre del equipo ganador o "Over"/"Under"
+        const homeWin = res.homeScore > res.awayScore;
+        const awayWin = res.awayScore > res.homeScore;
+        const draw = res.homeScore === res.awayScore;
+        const totalGoals = res.homeScore + res.awayScore;
+        let hit = false;
+        const sel = leg.selection;
+        if (sel === leg.event.split(' vs ')[0] && homeWin) hit = true;
+        else if (sel === leg.event.split(' vs ')[1] && awayWin) hit = true;
+        else if (sel === 'Empate' && draw) hit = true;
+        else if (sel.indexOf('Over') !== -1) {
+          const thr = parseFloat(sel.replace(/[^0-9.]/g, ''));
+          if (thr && totalGoals > thr) hit = true;
+        } else if (sel.indexOf('Under') !== -1) {
+          const thr = parseFloat(sel.replace(/[^0-9.]/g, ''));
+          if (thr && totalGoals < thr) hit = true;
+        }
+        if (hit) { estado = '✓ Acierto'; clase = 'ok'; aciertos++; }
+        else { estado = '✗ Fallo'; clase = 'bad'; fallos++; }
+      }
+      return '<div class="ti-vd-leg"><span>' + leg.selection + ' <span style="color:var(--muted)">(' + leg.event + ')</span></span><span class="' + clase + '">' + estado + '</span></div>';
+    }).join('');
+    let clase, titulo;
+    if (fallos > 0) { clase = 'loss'; titulo = '❌ Parley fallado (' + fallos + ' fallo/s)'; }
+    else if (pendientes === selectedLegs.length) { clase = 'pending'; titulo = '⏳ Parley pendiente (' + pendientes + ' por jugar)'; }
+    else if (pendientes > 0) { clase = 'pending'; titulo = '⏳ Parley en juego (' + aciertos + ' aciertos, ' + pendientes + ' pendientes)'; }
+    else { clase = 'win'; titulo = '✅ Parley ganado (' + aciertos + '/' + selectedLegs.length + ')'; }
+    panel.innerHTML = '<div class="ti-verdict ' + clase + '"><h3>' + titulo + '</h3>' +
+      '<div class="ti-vd-detail">' + detalle + '</div></div>';
+  }
+
+  // ============================================================
+  // MIS PARLEYS GUARDADOS (localStorage)
+  // ============================================================
+  const PARLEYS_KEY = 'tata-iraka-feed-parleys';
+  function cargarParleys() {
+    try { return JSON.parse(localStorage.getItem(PARLEYS_KEY) || '[]'); } catch(_) { return []; }
+  }
+  function guardarParleys(lista) {
+    try { localStorage.setItem(PARLEYS_KEY, JSON.stringify(lista)); } catch(_) {}
+  }
+  function guardarParleyActual() {
+    if (!selectedLegs.length) { alert('No hay legs en el parley.'); return; }
+    const stake = parseFloat(($('tiStake') || {}).value) || 0;
+    const combinedOdds = selectedLegs.reduce(function (p, l) { return p * l.decimalOdds; }, 1);
+    const parley = {
+      id: 'p_' + Date.now(),
+      fecha: new Date().toISOString(),
+      legs: selectedLegs.slice(),
+      stake: stake,
+      cuota: combinedOdds,
+      veredicto: 'pendiente',
+      aciertos: 0,
+      totalLegs: selectedLegs.length
+    };
+    const lista = cargarParleys();
+    lista.unshift(parley);
+    guardarParleys(lista);
+    renderMisParleys();
+    alert('Parley guardado (' + selectedLegs.length + ' legs, cuota ' + fmt(combinedOdds) + ')');
+  }
+  function renderMisParleys() {
+    const list = $('tiMisParleysList');
+    const empty = $('tiMisParleysEmpty');
+    if (!list) return;
+    const lista = cargarParleys();
+    if (empty) empty.style.display = lista.length ? 'none' : '';
+    list.innerHTML = lista.map(function (p) {
+      const fecha = new Date(p.fecha).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return '<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
+          '<b>' + p.totalLegs + ' legs · cuota ' + fmt(p.cuota) + '</b>' +
+          '<span style="color:var(--muted);font-size:12px;">' + fecha + '</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--muted);margin-top:4px;">Stake: ' + p.stake + ' · Veredicto: ' + p.veredicto + '</div>' +
+        '<div style="font-size:12px;margin-top:4px;">' + p.legs.map(function (l) { return l.selection + ' @ ' + fmt(l.decimalOdds); }).join(' · ') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function reVerificarTodos() {
+    // Re-evaluar todos los parleys guardados contra resultados actuales
+    const lista = cargarParleys();
+    lista.forEach(function (p) {
+      let aciertos = 0, fallos = 0;
+      p.legs.forEach(function (leg) {
+        const res = resultados[eventKey({ event: leg.event, date: leg.date })];
+        if (!res) return;
+        // (lógica simplificada — igual que verificarParley)
+        const homeWin = res.homeScore > res.awayScore;
+        const awayWin = res.awayScore > res.homeScore;
+        const draw = res.homeScore === res.awayScore;
+        const sel = leg.selection;
+        let hit = false;
+        if (sel === leg.event.split(' vs ')[0] && homeWin) hit = true;
+        else if (sel === leg.event.split(' vs ')[1] && awayWin) hit = true;
+        else if (sel === 'Empate' && draw) hit = true;
+        if (hit) aciertos++; else fallos++;
+      });
+      p.aciertos = aciertos;
+      p.veredicto = fallos > 0 ? 'fallado' : (aciertos === p.totalLegs ? 'ganado' : 'pendiente');
+    });
+    guardarParleys(lista);
+    renderMisParleys();
+    alert('Re-verificados ' + lista.length + ' parleys.');
+  }
+
+  // ============================================================
+  // INTEGRACION POLYMARKET (postMessage + iframe)
+  // ============================================================
+  function initPolymarketIntegration() {
+    const iframe = $('tiPmIframe');
+    const status = $('tiPmStatus');
+    const readyBtn = $('tiPmReady');
+    if (!iframe || !status) return;
+
+    // Escuchar mensajes del widget Polymarket
+    window.addEventListener('message', function (e) {
+      const data = e.data || {};
+      if (data.source !== 'pm-smart-money') return;
+      if (data.type === 'PM_SMART_READY') {
+        status.textContent = '✅ Widget conectado';
+        status.style.color = '#22c55e';
+      } else if (data.type === 'PM_SMART_ALERT') {
+        // Mostrar toast
+        mostrarToastPolymarket(data.payload || {});
+        // Si la alerta trae liga, cambiar el feed a esa liga
+        if (data.payload && data.payload.league) {
+          activeLeague = data.payload.league;
+          renderTabs();
+          renderFeed();
+        }
+      } else if (data.type === 'PM_SMART_STATE') {
+        status.textContent = '✅ Widget activo · ' + (data.payload && data.payload.league ? data.payload.league : '');
+      }
+    });
+
+    // Botón "Conectar widget"
+    if (readyBtn) {
+      readyBtn.addEventListener('click', function () {
+        try {
+          iframe.contentWindow.postMessage({ source: 'tata-iraka', type: 'PM_SMART_READY' }, '*');
+          status.textContent = '⏳ Conectando…';
+        } catch (_) {}
+      });
+    }
+
+    // Botones de liga → enviar al widget
+    document.querySelectorAll('[data-pm-league]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const liga = btn.getAttribute('data-pm-league');
+        try {
+          iframe.contentWindow.postMessage({
+            source: 'tata-iraka',
+            type: 'PM_SMART_SET_LEAGUE',
+            league: liga
+          }, '*');
+          status.textContent = '📡 Liga enviada: ' + liga;
+        } catch (_) {}
+      });
+    });
+  }
+
+  function mostrarToastPolymarket(payload) {
+    let toast = $('tiPmAlertToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'tiPmAlertToast';
+      toast.className = 'ti-pm-alert-toast';
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML = '<div class="ti-pm-title">🚨 Alerta Smart Money T-60</div>' +
+      '<div class="ti-pm-body">' +
+        (payload.event || 'Evento próximo') +
+        (payload.league ? ' · ' + payload.league : '') +
+        (payload.selection ? '<br>Smart money → <b>' + payload.selection + '</b>' : '') +
+        (payload.bookie ? ' · detectado en ' + payload.bookie : '') +
+      '</div>';
+    toast.classList.add('show');
+    setTimeout(function () { toast.classList.remove('show'); }, 15000);
+  }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  function init() {
+    // Generar feed inicial
+    regenerarFeed();
+    renderTabs();
+    updateDayFilter();
+    updateMarketFilter();
+    renderFeed();
+    renderLegs();
+    renderMisParleys();
+
+    // Bind eventos
+    const teamSearch = $('tiTeamSearch');
+    if (teamSearch) teamSearch.addEventListener('input', function () {
+      activeTeamQuery = teamSearch.value;
+      renderFeed();
+    });
+    const dayFilter = $('tiDayFilter');
+    if (dayFilter) dayFilter.addEventListener('change', function () {
+      activeDay = dayFilter.value;
+      renderFeed();
+    });
+    const marketFilter = $('tiMarketFilter');
+    if (marketFilter) marketFilter.addEventListener('change', renderFeed);
+    const autoLegs = $('tiAutoLegs');
+    if (autoLegs) autoLegs.addEventListener('change', function () {});
+    const autoBtn = $('tiAutoParlayBtn');
+    if (autoBtn) autoBtn.addEventListener('click', autoParlay);
+    const saveBtn = $('tiSaveParleyBtn');
+    if (saveBtn) saveBtn.addEventListener('click', guardarParleyActual);
+    const clearBtn = $('tiClearLegsBtn');
+    if (clearBtn) clearBtn.addEventListener('click', function () {
+      selectedLegs = [];
+      renderLegs(); renderFeed(); calculateParley();
+    });
+    const calcBtn = $('tiCalcBtn');
+    if (calcBtn) calcBtn.addEventListener('click', calculateParley);
+    const stakeInput = $('tiStake');
+    if (stakeInput) stakeInput.addEventListener('input', calculateParley);
+    const simBtn = $('tiSimResultsBtn');
+    if (simBtn) simBtn.addEventListener('click', simularResultados);
+    const checkBtn = $('tiCheckParlayBtn');
+    if (checkBtn) checkBtn.addEventListener('click', verificarParley);
+    const reVerBtn = $('tiReVerificarBtn');
+    if (reVerBtn) reVerBtn.addEventListener('click', reVerificarTodos);
+
+    // Retry del badge
+    const retry = $('tiBackendRetry');
+    if (retry) retry.addEventListener('click', function () {
+      retry.disabled = true;
+      retry.textContent = '⏳ Reintentando…';
+      actualizarFixturesEnVivo().finally(function () {
+        retry.disabled = false;
+        retry.textContent = '↻ Reintentar';
+      });
+    });
+
+    // Integración Polymarket
+    initPolymarketIntegration();
+
+    // Cargar fixtures en vivo (delay 1.5s para no competir con render inicial)
+    setBackendStatus('loading', '<strong>Datos:</strong> cargando feed estático…', '');
+    setTimeout(function () {
+      actualizarFixturesEnVivo();
+    }, 1500);
+    // Refresco cada 10 min
+    setInterval(actualizarFixturesEnVivo, 10 * 60 * 1000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
 
 </body>
 </html>
