@@ -941,6 +941,58 @@
   </div>
   <div id="parley-capture-lm-parley" style="display:none;"></div>
 
+    <!-- Panel explícito de PROBABILIDADES DEL PARLEY -->
+    
+    <!-- ============================================================
+         BOT PARLEY ÓPTIMO — selección automática con 3 modos
+         ============================================================ -->
+    <div id="bot-parley-panel-lm" style="margin:1rem 0; background:linear-gradient(135deg, rgba(0,212,170,0.10), rgba(91,33,182,0.10)); border:1px solid rgba(0,212,170,0.35); border-radius:10px; padding:1.2rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.9rem; flex-wrap:wrap; gap:.6rem;">
+        <h3 style="margin:0;">🤖 Bot Parley Óptimo</h3>
+        <span style="font-size:.8rem; color:var(--muted);">Selecciona automáticamente los mejores picks y genera el parley con mayor probabilidad de ganar</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:.8rem; margin-bottom:.8rem; align-items:flex-end;">
+        <div>
+          <label style="display:block; font-size:.78rem; color:var(--muted); margin-bottom:.25rem;">Modo del bot</label>
+          <select id="botModeLm" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.45rem .6rem; border-radius:6px;">
+            <option value="seguro">🛡️ Seguro (máx. prob. acierto)</option>
+            <option value="balanceado" selected>⚖️ Balanceado (Kelly ¼)</option>
+            <option value="value">💎 Value (máx. EV)</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:.78rem; color:var(--muted); margin-bottom:.25rem;">Nº de legs</label>
+          <select id="botLegsLm" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.45rem .6rem; border-radius:6px;">
+            <option value="2">2 legs</option>
+            <option value="3" selected>3 legs</option>
+            <option value="4">4 legs</option>
+            <option value="5">5 legs</option>
+            <option value="6">6 legs</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:.78rem; color:var(--muted); margin-bottom:.25rem;">Prob. mínima (%)</label>
+          <input type="number" id="botMinProbLm" value="50" min="30" max="95" step="1" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.45rem .6rem; border-radius:6px; width:90px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:.78rem; color:var(--muted); margin-bottom:.25rem;">EV mínimo (%)</label>
+          <input type="number" id="botMinEvLm" value="-8" min="-30" max="20" step="1" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.45rem .6rem; border-radius:6px; width:90px;">
+        </div>
+        <button class="btn" id="botRunBtnLm" onclick="botGenerarParleyOptimoLm()" style="background:linear-gradient(135deg,#00d4aa,#5b21b6); font-weight:600;">🤖 Generar parley óptimo</button>
+      </div>
+      <div id="bot-result-lm" style="display:none;"></div>
+    </div>
+
+    <div id="lm-prob-panel" style="margin-top:1rem; background:rgba(0,212,170,0.06); border:1px solid rgba(0,212,170,0.25); border-radius:8px; padding:1.2rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.8rem;">
+        <h3 style="margin:0;">📊 Probabilidades del Parley</h3>
+        <span id="lm-prob-status" style="font-size:.85rem; color:var(--muted);">Aún no hay selecciones</span>
+      </div>
+      <div id="lm-prob-content" style="color:var(--muted); font-style:italic; font-size:.9rem;">
+        Añade picks al parley para ver aquí las probabilidades individuales y combinadas.
+      </div>
+    </div>
+
   <!-- ===== MIS PARLEYS GUARDADOS + HISTORIAL ===== -->
   <div class="card" id="misParleysCard">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; gap:.5rem; flex-wrap:wrap;">
@@ -2142,6 +2194,94 @@ function renderFeed() {
   });
 }
 
+
+// ============================================================
+// BUILDER MEJORADO (LINEMATE): panel explícito de probabilidades
+// ============================================================
+function renderLinemateProbPanel() {
+  const panel = document.getElementById('lm-prob-content');
+  const status = document.getElementById('lm-prob-status');
+  if (!panel || !status) return;
+  if (selectedLegs.length === 0) {
+    panel.innerHTML = 'Añade picks al parley para ver aquí las probabilidades individuales y combinadas.';
+    panel.style.color = 'var(--muted)';
+    panel.style.fontStyle = 'italic';
+    status.textContent = 'Aún no hay selecciones';
+    return;
+  }
+  panel.style.color = '';
+  panel.style.fontStyle = 'normal';
+
+  let cuota = 1, probIndep = 1;
+  selectedLegs.forEach(leg => {
+    cuota *= leg.decimalOdds;
+    const pReal = (typeof realProb === 'function' ? realProb(leg.decimalOdds, leg.marketRef) / 100 : 1 / leg.decimalOdds);
+    probIndep *= pReal;
+  });
+  // Ajuste por correlación ρ=0.15
+  const probAdj = Math.max(0, probIndep - 0.15 * probIndep * (1 - probIndep));
+  const ev = probAdj * cuota - 1;
+
+  const legsHtml = selectedLegs.map((leg, i) => {
+    const pReal = (typeof realProb === 'function' ? realProb(leg.decimalOdds, leg.marketRef) : (1 / leg.decimalOdds) * 100);
+    const pImp = (1 / leg.decimalOdds) * 100;
+    const amer = decimalToAmerican(leg.decimalOdds);
+    const evLeg = (pReal / 100) * leg.decimalOdds - 1;
+    const evLegSign = evLeg >= 0 ? '+' : '';
+    const evLegClass = evLeg >= 0.05 ? 'pos' : (evLeg >= -0.05 ? '' : 'neg');
+    return `
+      <tr>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05);">${leg.market || ''}</td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05);">${leg.selection || ''}</td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05); font-size:.85rem; color:var(--muted);">${leg.event || ''}</td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05); text-align:right;"><b>${pReal.toFixed(1)}%</b></td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05); text-align:right;">${amer}</td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05); text-align:right;" class="${evLegClass}">${evLegSign}${(evLeg*100).toFixed(1)}%</td>
+      </tr>`;
+  }).join('');
+
+  const stakes = [10, 50, 100, 500];
+  const retHtml = stakes.map(s => {
+    const payout = s * cuota;
+    const profit = payout - s;
+    return `<div class="metric"><div class="label">Stake ${s}€</div><div class="value">+${profit.toFixed(2)}€</div></div>`;
+  }).join('');
+
+  const evPct = ev * 100;
+  const evSign = evPct >= 0 ? '+' : '';
+  const evClass = evPct >= 5 ? 'pos' : (evPct >= -5 ? '' : 'neg');
+
+  panel.innerHTML = `
+    <div style="margin-bottom:1rem;">
+      <table style="width:100%; border-collapse:collapse; font-size:.9rem;">
+        <thead>
+          <tr style="background:rgba(255,255,255,0.04);">
+            <th style="padding:.5rem .6rem; text-align:left;">Mercado</th>
+            <th style="padding:.5rem .6rem; text-align:left;">Selección</th>
+            <th style="padding:.5rem .6rem; text-align:left;">Partido</th>
+            <th style="padding:.5rem .6rem; text-align:right;">Prob. individual</th>
+            <th style="padding:.5rem .6rem; text-align:right;">Cuota</th>
+            <th style="padding:.5rem .6rem; text-align:right;">EV</th>
+          </tr>
+        </thead>
+        <tbody>${legsHtml}</tbody>
+      </table>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:.6rem; margin-bottom:.8rem;">
+      <div class="metric"><div class="label">Cuota combinada</div><div class="value">${decimalToAmerican(cuota)}</div></div>
+      <div class="metric"><div class="label">Prob. independiente</div><div class="value">${(probIndep*100).toFixed(2)}%</div></div>
+      <div class="metric"><div class="label">Prob. ajustada (ρ=0.15)</div><div class="value" style="color:#00d4aa;">${(probAdj*100).toFixed(2)}%</div></div>
+      <div class="metric"><div class="label">EV combinado</div><div class="value ${evClass}">${evSign}${evPct.toFixed(2)}%</div></div>
+      <div class="metric"><div class="label">Selecciones</div><div class="value">${selectedLegs.length}</div></div>
+    </div>
+    <div style="margin-top:.8rem;">
+      <div style="font-size:.85rem; color:var(--muted); margin-bottom:.4rem;">📈 Retorno potencial por stake (cuota combinada × stake − stake):</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:.6rem;">${retHtml}</div>
+    </div>
+  `;
+  status.textContent = `${selectedLegs.length} selección(es) · Cuota ${decimalToAmerican(cuota)} · Prob. ${(probAdj*100).toFixed(1)}%`;
+}
+
 // ============================================================
 // 7) LEGS (FIX DEL BUG ORIGINAL)
 // ============================================================
@@ -2188,6 +2328,7 @@ function renderLegs() {
     legsContainer.appendChild(row);
   });
   clearResults();
+  renderLinemateProbPanel();
 }
 
 // ============================================================
@@ -2266,6 +2407,199 @@ function evaluarCombinacion(picks) {
     probAjustada: pAdj, evCombinado: evComb,
     kellyFracc: fracc, valueEdgeMedio: vEdgeMedio
   };
+}
+
+
+// ============================================================
+// BOT PARLEY ÓPTIMO (Linemate) — 3 modos, combinatoria óptima
+// ============================================================
+function botScorePickLm(probReal, ev, modo) {
+  // probReal en %, ev en decimal
+  const p = probReal / 100;
+  if (modo === 'seguro')     return p;
+  if (modo === 'value')      return ev;
+  return 0.7 * p + 0.3 * Math.max(-0.3, Math.min(0.3, ev));
+}
+
+function botRecolectarCandidatosLm(modo, minProb, minEv) {
+  const eventos = eventosActivos();
+  const candidatos = [];
+  eventos.forEach(ev => {
+    let mejor = null;
+    ev.markets.forEach(market => {
+      market.selections.forEach(sel => {
+        const p = realProb(sel.decimalOdds, market);          // %
+        const pImp = impliedProb(sel.decimalOdds);             // %
+        const ev1 = (p / 100) * sel.decimalOdds - 1;           // decimal
+        if (p < minProb) return;
+        if (ev1 * 100 < minEv) return;
+        const score = botScorePickLm(p, ev1, modo);
+        if (!mejor || score > mejor._score) {
+          mejor = {
+            event: ev.event, date: ev.date, league: ev.league,
+            market: market.name, marketRef: market,
+            selection: sel.name, decimalOdds: sel.decimalOdds,
+            probReal: p, probImplied: pImp, ev: ev1,
+            valueEdge: p - pImp, _score: score
+          };
+        }
+      });
+    });
+    if (mejor) candidatos.push(mejor);
+  });
+  candidatos.sort((a, b) => b._score - a._score);
+  return candidatos;
+}
+
+function botEvaluarCombinacionLm(picks) {
+  return evaluarCombinacion(picks); // reutiliza la función existente
+}
+
+function botCombinarLm(arr, k, maxIter, onComb) {
+  let iter = 0;
+  function rec(start, cur) {
+    if (cur.length === k) { onComb(cur.slice()); iter++; return iter >= maxIter; }
+    for (let i = start; i < arr.length; i++) {
+      cur.push(arr[i]);
+      if (rec(i + 1, cur)) return true;
+      cur.pop();
+      if (iter >= maxIter) return true;
+    }
+    return false;
+  }
+  rec(0, []);
+}
+
+function botGenerarParleyOptimoLm() {
+  const btn = document.getElementById('botRunBtnLm');
+  const orig = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = '⏳ Calculando...'; btn.disabled = true; }
+  const result = document.getElementById('bot-result-lm');
+  result.style.display = 'block';
+  result.innerHTML = '<div style="padding:1rem; color:var(--muted);">🤖 Analizando todos los eventos del feed...</div>';
+
+  setTimeout(() => {
+    try {
+      _botRunLm();
+    } catch (e) {
+      result.innerHTML = '<div style="padding:1rem; color:var(--danger);">❌ Error: ' + (e.message || e) + '</div>';
+    } finally {
+      if (btn) { btn.textContent = orig; btn.disabled = false; }
+    }
+  }, 50);
+}
+
+function _botRunLm() {
+  const modo = document.getElementById('botModeLm').value;
+  const nLegs = parseInt(document.getElementById('botLegsLm').value) || 3;
+  const minProb = parseFloat(document.getElementById('botMinProbLm').value) || 50;
+  const minEv = parseFloat(document.getElementById('botMinEvLm').value) || -8;
+  const result = document.getElementById('bot-result-lm');
+
+  const cands = botRecolectarCandidatosLm(modo, minProb, minEv);
+  if (cands.length < 2) {
+    result.innerHTML = '<div style="padding:1rem; color:var(--danger);">❌ No hay suficientes picks que cumplan los filtros (prob ≥ ' + minProb + '%, EV ≥ ' + minEv + '%). Relaja los umbrales o carga más eventos del feed.</div>';
+    return;
+  }
+
+  const M = Math.min(Math.max(nLegs + 3, 8), 15, cands.length);
+  const top = cands.slice(0, M);
+  let mejor = null;
+  let totalComb = 0;
+  const criterio = modo === 'seguro' ? 'probAjustada' : (modo === 'value' ? 'evCombinado' : 'kellyFracc');
+  botCombinarLm(top, Math.min(nLegs, top.length), 5000, (comb) => {
+    totalComb++;
+    const ev = botEvaluarCombinacionLm(comb);
+    if (!mejor || ev[criterio] > mejor[criterio]) mejor = ev;
+  });
+
+  if (!mejor || mejor.picks.length < 2) {
+    result.innerHTML = '<div style="padding:1rem; color:var(--danger);">❌ No se pudo generar un parley con ' + nLegs + ' legs.</div>';
+    return;
+  }
+
+  // Cargar en selectedLegs y renderizar
+  selectedLegs = mejor.picks;
+  renderLegs();
+  calculateParlay();
+  renderFeed();
+  mostrarAnalisis(mejor);
+
+  // Panel propio del bot con justificación
+  botRenderResultadoLm(mejor, cands.length, M, totalComb, modo, criterio, minProb, minEv);
+}
+
+function botRenderResultadoLm(mejor, nCands, M, totalComb, modo, criterio, minProb, minEv) {
+  const result = document.getElementById('bot-result-lm');
+  const p = mejor.picks;
+  const pAcierto = mejor.probAjustada * 100;
+  const pIndep = mejor.probIndependiente * 100;
+  const evPct = mejor.evCombinado * 100;
+  const kellyPct = mejor.kellyFracc * 100;
+  const cuota = mejor.cuotaCombinada;
+
+  let confianza, confColor, confEmoji;
+  const evFactor = evPct >= -5 ? 1 : (evPct >= -15 ? 0.7 : 0.4); // penaliza EV muy negativo
+  const scoreConf = pAcierto * evFactor;
+  if (scoreConf >= 35)      { confianza = 'ALTA';   confColor = '#00d4aa'; confEmoji = '🟢'; }
+  else if (scoreConf >= 18) { confianza = 'MEDIA';  confColor = '#fbbf24'; confEmoji = '🟡'; }
+  else                      { confianza = 'BAJA';   confColor = '#ef4444'; confEmoji = '🔴'; }
+
+  const stakeSug = mejor.kellyFracc * 100;
+  const pago = stakeSug * cuota;
+  const gan = pago - stakeSug;
+
+  const modoLabel = { seguro: '🛡️ Seguro', balanceado: '⚖️ Balanceado', value: '💎 Value' }[modo] || modo;
+  const criterioLabel = { probAjustada: 'probabilidad de acierto', evCombinado: 'EV combinado', kellyFracc: 'fracción Kelly' }[criterio];
+
+  let html = '<div style="border-top:1px solid rgba(0,212,170,0.25); padding-top:1rem; margin-top:.5rem;">';
+  html += '<h4 style="margin:0 0 .3rem;">🎯 Parley óptimo generado · ' + p.length + ' legs · Confianza: <span style="color:' + confColor + '">' + confEmoji + ' ' + confianza + '</span></h4>';
+  html += '<div style="font-size:.8rem; color:var(--muted); margin-bottom:.9rem;">Modo <b>' + modoLabel + '</b> · ' + nCands + ' candidatos aptos · top ' + M + ' evaluados · ' + totalComb + ' combinaciones probadas · optimizado por <b>' + criterioLabel + '</b></div>';
+
+  html += '<div class="summary-grid" style="margin-bottom:.9rem;">';
+  html += '<div class="metric"><div class="label">P(acierto parley)</div><div class="value blue">' + pAcierto.toFixed(2) + '%</div><div class="hint">ajustada ρ=' + RHO_PARLAY + '</div></div>';
+  html += '<div class="metric"><div class="label">P. independiente</div><div class="value blue">' + pIndep.toFixed(2) + '%</div><div class="hint">sin correlación</div></div>';
+  html += '<div class="metric"><div class="label">Cuota combinada</div><div class="value blue">' + decimalToAmerican(cuota) + '</div><div class="hint">' + cuota.toFixed(2) + ' decimal</div></div>';
+  const evClass = evPct >= 5 ? 'green' : (evPct >= -5 ? 'amber' : 'red');
+  const evSign = evPct >= 0 ? '+' : '';
+  html += '<div class="metric"><div class="label">EV combinado</div><div class="value ' + evClass + '">' + evSign + evPct.toFixed(2) + '%</div><div class="hint">p_adj × cuota − 1</div></div>';
+  html += '<div class="metric"><div class="label">Stake Kelly (¼)</div><div class="value green">' + stakeSug.toFixed(2) + ' u</div><div class="hint">' + kellyPct.toFixed(2) + '% de 100u</div></div>';
+  html += '<div class="metric"><div class="label">Pago potencial</div><div class="value green">' + pago.toFixed(2) + ' u</div><div class="hint">stake × cuota</div></div>';
+  html += '<div class="metric"><div class="label">Ganancia neta</div><div class="value ' + (gan>=0?'green':'red') + '">' + (gan>=0?'+':'') + gan.toFixed(2) + ' u</div><div class="hint">pago − stake</div></div>';
+  html += '</div>';
+
+  html += '<div style="margin-top:.8rem;"><strong style="color:var(--accent); font-size:.9rem;">📋 Picks seleccionados y justificación</strong>';
+  html += '<table style="width:100%; border-collapse:collapse; font-size:.88rem; margin-top:.5rem;">';
+  html += '<thead><tr style="background:rgba(255,255,255,0.04);"><th style="padding:.5rem .6rem; text-align:left;">#</th><th style="padding:.5rem .6rem; text-align:left;">Evento</th><th style="padding:.5rem .6rem; text-align:left;">Mercado</th><th style="padding:.5rem .6rem; text-align:left;">Selección</th><th style="padding:.5rem .6rem; text-align:right;">Prob.</th><th style="padding:.5rem .6rem; text-align:right;">Cuota</th><th style="padding:.5rem .6rem; text-align:right;">EV</th><th style="padding:.5rem .6rem; text-align:left;">Etiqueta</th></tr></thead><tbody>';
+  p.forEach((pk, i) => {
+    const probPct = pk.probReal;
+    const evPick = pk.ev * 100;
+    let tag = '';
+    if (probPct >= 65)      tag = '<span style="color:#00d4aa; font-size:.72rem;">● favorito claro</span>';
+    else if (probPct >= 50) tag = '<span style="color:#fbbf24; font-size:.72rem;">● favorito moderado</span>';
+    else                    tag = '<span style="color:#ef4444; font-size:.72rem;">● underdog/value</span>';
+    const evP = evPick >= 0 ? '+' : '';
+    const evCl = evPick >= 5 ? 'green' : (evPick >= -5 ? 'amber' : 'red');
+    html += '<tr style="border-bottom:1px solid rgba(255,255,255,0.05);">';
+    html += '<td style="padding:.45rem .6rem; color:var(--muted);">' + (i+1) + '</td>';
+    html += '<td style="padding:.45rem .6rem; font-size:.82rem;">' + pk.event + '<br><span style="font-size:.7rem;color:var(--muted);">📅 ' + pk.date + '</span></td>';
+    html += '<td style="padding:.45rem .6rem;">' + pk.market + '</td>';
+    html += '<td style="padding:.45rem .6rem;"><b>' + pk.selection + '</b></td>';
+    html += '<td style="padding:.45rem .6rem; text-align:right;"><b>' + probPct.toFixed(1) + '%</b></td>';
+    html += '<td style="padding:.45rem .6rem; text-align:right;">' + decimalToAmerican(pk.decimalOdds) + '</td>';
+    html += '<td style="padding:.45rem .6rem; text-align:right; color:' + (evPick>=5?'#00d4aa':(evPick>=-5?'#fbbf24':'#ef4444')) + ';">' + evP + evPick.toFixed(1) + '%</td>';
+    html += '<td style="padding:.45rem .6rem;">' + tag + '</td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+
+  html += '<div style="margin-top:.9rem; padding:.7rem .9rem; background:rgba(0,212,170,0.06); border-left:3px solid #00d4aa; border-radius:4px; font-size:.82rem; color:var(--muted);">';
+  html += '<b style="color:var(--fg);">¿Cómo funciona el bot?</b> Para cada evento del feed calcula la probabilidad real (sin vig) de cada selección. Filtra las que cumplen tus umbrales (prob ≥ ' + minProb + '%, EV ≥ ' + minEv + '%). Conserva el mejor pick por evento. De los ' + M + ' mejores, prueba las ' + totalComb + ' combinaciones de ' + p.length + ' legs y elige la óptima por <b>' + criterioLabel + '</b>, ajustando la probabilidad por correlación ρ=' + RHO_PARLAY + '.';
+  html += '</div>';
+
+  html += '</div>';
+  result.innerHTML = html;
+  result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function autoParlay(numLegs) {

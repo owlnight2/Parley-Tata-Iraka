@@ -1499,13 +1499,73 @@
       </p>
     </div>
 
-    <div class="controls">
+    <div class="controls" style="flex-wrap:wrap; gap:1rem;">
       <div class="control-group">
         <label id="builder-jornada-label">Día base</label>
         <select id="builder-jornada-select" onchange="loadBuilderMatches()"></select>
       </div>
+      <div class="control-group">
+        <label>Ver todas las jornadas</label>
+        <input type="checkbox" id="builder-all-mode" onchange="onBuilderModeChange()">
+      </div>
+      <div class="control-group" style="min-width:220px;">
+        <label>Filtrar por equipo</label>
+        <input type="text" id="builder-team-filter" placeholder="Ej: Houston, Real Madrid..." oninput="applyBuilderFilter()" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.5rem .7rem; border-radius:6px; width:100%;">
+      </div>
       <button class="btn ghost" onclick="clearBuilder()">Limpiar Selección</button>
       <button class="btn" id="saveParleyTataBtn" onclick="guardarParleyTata()">💾 Guardar parley</button>
+    </div>
+
+
+    <!-- ============================================================
+         BOT PARLEY ÓPTIMO — selecciona automáticamente los mejores picks
+         ============================================================ -->
+    <div id="bot-parley-panel" style="margin-top:1rem; background:linear-gradient(135deg, rgba(0,212,170,0.10), rgba(91,33,182,0.10)); border:1px solid rgba(0,212,170,0.35); border-radius:10px; padding:1.2rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.9rem; flex-wrap:wrap; gap:.6rem;">
+        <h3 style="margin:0;">🤖 Bot Parley Óptimo</h3>
+        <span style="font-size:.8rem; color:var(--muted);">Selecciona automáticamente los mejores picks y genera el parley con mayor probabilidad de ganar</span>
+      </div>
+      <div class="controls" style="flex-wrap:wrap; gap:.8rem; margin-bottom:.8rem;">
+        <div class="control-group">
+          <label>Modo del bot</label>
+          <select id="bot-mode" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.45rem .6rem; border-radius:6px;">
+            <option value="seguro">🛡️ Seguro (máx. prob. acierto)</option>
+            <option value="balanceado" selected>⚖️ Balanceado (Kelly ¼)</option>
+            <option value="value">💎 Value (máx. EV)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Nº de legs</label>
+          <select id="bot-legs" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.45rem .6rem; border-radius:6px;">
+            <option value="2">2 legs</option>
+            <option value="3" selected>3 legs</option>
+            <option value="4">4 legs</option>
+            <option value="5">5 legs</option>
+            <option value="6">6 legs</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Prob. mínima (%)</label>
+          <input type="number" id="bot-min-prob" value="50" min="30" max="95" step="1" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.45rem .6rem; border-radius:6px; width:90px;">
+        </div>
+        <div class="control-group">
+          <label>EV mínimo (%)</label>
+          <input type="number" id="bot-min-ev" value="-8" min="-30" max="20" step="1" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--fg); padding:.45rem .6rem; border-radius:6px; width:90px;">
+        </div>
+        <button class="btn" id="botRunBtn" onclick="botGenerarParleyOptimo()" style="background:linear-gradient(135deg,#00d4aa,#5b21b6); font-weight:600;">🤖 Generar parley óptimo</button>
+      </div>
+      <div id="bot-result" style="display:none;"></div>
+    </div>
+
+    <!-- Panel explícito de PROBABILIDADES DEL PARLEY (se actualiza tras cada selección) -->
+    <div id="builder-prob-panel" style="margin-top:1rem; background:rgba(0,212,170,0.06); border:1px solid rgba(0,212,170,0.25); border-radius:8px; padding:1.2rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.8rem;">
+        <h3 style="margin:0;">📊 Probabilidades del Parley</h3>
+        <span id="builder-prob-status" style="font-size:.85rem; color:var(--muted);">Aún no hay selecciones</span>
+      </div>
+      <div id="builder-prob-content" style="color:var(--muted); font-style:italic; font-size:.9rem;">
+        Selecciona partidos y mercados de arriba para ver aquí las probabilidades individuales y combinadas de tu parley.
+      </div>
     </div>
 
     <div class="builder-grid">
@@ -4831,7 +4891,25 @@ function renderTeams() {
 let builderSelections = {}; // {partido: {mercado, seleccion, prob, cuota, ev}}
 
 function loadBuilderMatches() {
-  const { partidos, etiqueta, esDia, fecha } = getPartidosSelector('builder-jornada-select');
+  const allMode = document.getElementById('builder-all-mode') && document.getElementById('builder-all-mode').checked;
+  let partidos, etiqueta, esDia, fecha;
+  if (allMode) {
+    // Modo "ver todas las jornadas": cargar todos los partidos de la temporada
+    const all = getAllPartidos();
+    partidos = all.map(r => [r[0], r[1]]);
+    etiqueta = 'Todas';
+    esDia = false;
+    fecha = '';
+    // Guardamos un mapa partidoKey->fecha para usar al renderizar
+    window.__builderAllFechas = {};
+    all.forEach(r => {
+      window.__builderAllFechas[r[0] + '|' + r[1]] = r[3];
+    });
+  } else {
+    const sel = getPartidosSelector('builder-jornada-select');
+    partidos = sel.partidos; etiqueta = sel.etiqueta; esDia = sel.esDia; fecha = sel.fecha;
+    window.__builderAllFechas = null;
+  }
   builderSelections = {};
   const list = document.getElementById('builder-matches-list');
   if (!partidos || partidos.length === 0) {
@@ -4839,10 +4917,14 @@ function loadBuilderMatches() {
     updateBuilderSummary();
     return;
   }
-  const fechaJornada = fecha || (esDia ? etiqueta : (getFechas()[etiqueta] || ''));
+  const fechaBase = fecha || (esDia ? etiqueta : (getFechas()[etiqueta] || ''));
+  const allFechasMap = window.__builderAllFechas || null;
   list.innerHTML = partidos.map(p => {
     const l = Array.isArray(p) ? p[0] : (p.local || p.l);
     const v = Array.isArray(p) ? p[1] : (p.visitante || p.v);
+    const fechaJornada = allMode
+      ? (allFechasMap && allFechasMap[l + '|' + v] || '')
+      : fechaBase;
     const r = mejorPickPartido(l, v);
     const partidosKey = `${l} vs ${v}`;
     const esBaloncesto = r.deporte === 'baloncesto';
@@ -4916,6 +4998,7 @@ function loadBuilderMatches() {
     `;
   }).join('');
   updateBuilderSummary();
+  renderBuilderProbabilities();
 }
 
 function toggleBuilderPick(btn) {
@@ -4940,6 +5023,7 @@ function toggleBuilderPick(btn) {
     btn.classList.add('selected');
   }
   updateBuilderSummary();
+  renderBuilderProbabilities();
 }
 
 function clearBuilder() {
@@ -4991,6 +5075,410 @@ function updateBuilderSummary() {
       <div class="summary-stat"><div class="lbl">Selecc.</div><div class="val">${picks.length}</div></div>
     </div>
   `;
+}
+  renderBuilderProbabilities();
+
+
+// ============================================================
+// BUILDER MEJORADO: ver todas las jornadas + filtro por equipo + panel de probabilidades
+// ============================================================
+
+// Cuando se cambia el checkbox "Ver todas las jornadas"
+function onBuilderModeChange() {
+  const allMode = document.getElementById('builder-all-mode').checked;
+  document.getElementById('builder-jornada-select').disabled = allMode;
+  loadBuilderMatches();
+}
+
+// Aplica el filtro por equipo al listado actual
+function applyBuilderFilter() {
+  const q = (document.getElementById('builder-team-filter')?.value || '').trim().toLowerCase();
+  document.querySelectorAll('#builder-matches-list .match-item').forEach(item => {
+    const name = (item.querySelector('.match-name')?.textContent || '').toLowerCase();
+    item.style.display = (!q || name.includes(q)) ? '' : 'none';
+  });
+}
+
+// Devuelve un array plano de TODOS los partidos de TODAS las jornadas/días
+// Cada elemento: [local, visitante, etiqueta_jornada_o_fecha, fecha_texto]
+function getAllPartidos() {
+  const liga = LIGAS[ligaState.liga];
+  const out = [];
+  if (liga.deporte === 'beisbol' || liga.deporte === 'baloncesto') {
+    const JORNADAS = getJornadas();
+    const FECHAS = getFechas();
+    const total = getTotalJornadas();
+    for (let j = 1; j <= total; j++) {
+      const partidos = JORNADAS[j] || [];
+      partidos.forEach(p => {
+        const l = Array.isArray(p) ? p[0] : (p.local || p.l);
+        const v = Array.isArray(p) ? p[1] : (p.visitante || p.v);
+        out.push([l, v, j, FECHAS[j] || ('Jornada ' + j)]);
+      });
+    }
+  } else {
+    const diasReales = getDiasReales();
+    Object.keys(diasReales).sort().forEach(f => {
+      (diasReales[f] || []).forEach(p => {
+        const l = Array.isArray(p) ? p[0] : (p.local || p.l);
+        const v = Array.isArray(p) ? p[1] : (p.visitante || p.v);
+        out.push([l, v, f, f]);
+      });
+    });
+  }
+  return out;
+}
+
+// Render del panel explícito "Probabilidades del Parley"
+function renderBuilderProbabilities() {
+  const picks = Object.values(builderSelections);
+  const panel = document.getElementById('builder-prob-content');
+  const status = document.getElementById('builder-prob-status');
+  if (!panel || !status) return;
+  if (picks.length === 0) {
+    panel.innerHTML = 'Selecciona partidos y mercados de arriba para ver aquí las probabilidades individuales y combinadas de tu parley.';
+    panel.style.color = 'var(--muted)';
+    panel.style.fontStyle = 'italic';
+    status.textContent = 'Aún no hay selecciones';
+    return;
+  }
+  panel.style.color = '';
+  panel.style.fontStyle = 'normal';
+
+  // Calcular combinados
+  let cuota = 1, probIndep = 1;
+  picks.forEach(p => {
+    cuota *= p.cuota;
+    probIndep *= p.prob;
+  });
+  const probAdj = Math.max(0, probIndep - 0.15 * probIndep * (1 - probIndep));
+  const ev = probAdj * cuota - 1;
+
+  // Tabla de probabilidades individuales por leg
+  const legsHtml = Object.entries(builderSelections).map(([partido, p]) => {
+    const pct = (p.prob * 100).toFixed(1);
+    const amer = decimalToAmerican(p.cuota);
+    const evLeg = ((p.prob * p.cuota - 1) * 100);
+    const evLegSign = evLeg >= 0 ? '+' : '';
+    const evLegClass = evLeg >= 5 ? 'pos' : (evLeg >= -5 ? '' : 'neg');
+    const partidoShort = partido.split('|').slice(0, 2).join(' vs ');
+    return `
+      <tr>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05);">${p.mercado}</td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05);">${p.seleccion}</td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05); font-size:.85rem; color:var(--muted);">${partidoShort}</td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05); text-align:right;"><b>${pct}%</b></td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05); text-align:right;">${amer}</td>
+        <td style="padding:.4rem .6rem; border-bottom:1px solid rgba(255,255,255,0.05); text-align:right;" class="${evLegClass}">${evLegSign}${evLeg.toFixed(1)}%</td>
+      </tr>`;
+  }).join('');
+
+  // Retornos potenciales por stake
+  const stakes = [10, 50, 100, 500];
+  const retHtml = stakes.map(s => {
+    const payout = s * cuota;
+    const profit = payout - s;
+    return `<div class="summary-stat"><div class="lbl">Stake ${s}€</div><div class="val">+${profit.toFixed(2)}€</div></div>`;
+  }).join('');
+
+  const evPct = ev * 100;
+  const evSign = evPct >= 0 ? '+' : '';
+  const evClass = evPct >= 5 ? 'pos' : (evPct >= -5 ? '' : 'neg');
+
+  panel.innerHTML = `
+    <div style="margin-bottom:1rem;">
+      <table style="width:100%; border-collapse:collapse; font-size:.9rem;">
+        <thead>
+          <tr style="background:rgba(255,255,255,0.04);">
+            <th style="padding:.5rem .6rem; text-align:left;">Mercado</th>
+            <th style="padding:.5rem .6rem; text-align:left;">Selección</th>
+            <th style="padding:.5rem .6rem; text-align:left;">Partido</th>
+            <th style="padding:.5rem .6rem; text-align:right;">Prob. individual</th>
+            <th style="padding:.5rem .6rem; text-align:right;">Cuota</th>
+            <th style="padding:.5rem .6rem; text-align:right;">EV</th>
+          </tr>
+        </thead>
+        <tbody>${legsHtml}</tbody>
+      </table>
+    </div>
+    <div class="summary-stats" style="margin-bottom:.8rem;">
+      <div class="summary-stat"><div class="lbl">Cuota combinada</div><div class="val">${decimalToAmerican(cuota)}</div></div>
+      <div class="summary-stat"><div class="lbl">Prob. independiente</div><div class="val">${(probIndep*100).toFixed(2)}%</div></div>
+      <div class="summary-stat"><div class="lbl">Prob. ajustada (ρ=0.15)</div><div class="val" style="color:#00d4aa;">${(probAdj*100).toFixed(2)}%</div></div>
+      <div class="summary-stat"><div class="lbl">EV combinado</div><div class="val ${evClass}">${evSign}${evPct.toFixed(2)}%</div></div>
+      <div class="summary-stat"><div class="lbl">Selecciones</div><div class="val">${picks.length}</div></div>
+    </div>
+    <div style="margin-top:.8rem;">
+      <div style="font-size:.85rem; color:var(--muted); margin-bottom:.4rem;">📈 Retorno potencial por stake (cuota combinada × stake − stake):</div>
+      <div class="summary-stats">${retHtml}</div>
+    </div>
+  `;
+  status.textContent = `${picks.length} selección(es) · Cuota ${decimalToAmerican(cuota)} · Prob. ${(probAdj*100).toFixed(1)}%`;
+}
+
+
+// ============================================================
+// BOT PARLEY ÓPTIMO — selección automática de los mejores picks
+// ============================================================
+const BOT_RHO = 0.15; // correlación entre legs (ajuste de probabilidad)
+
+// Score compuesto para ordenar picks: combina prob y EV con pesos del modo
+function botScorePick(prob, ev, modo) {
+  // prob en [0,1], ev en decimal (ej. -0.05 = -5%)
+  if (modo === 'seguro')     return prob;                       // maximizar prob
+  if (modo === 'value')      return ev;                         // maximizar EV
+  // balanceado: mezcla 70% prob + 30% EV normalizado
+  return 0.7 * prob + 0.3 * Math.max(-0.3, Math.min(0.3, ev));
+}
+
+// Recoge todos los candidatos de pick de la liga actual (un pick por partido)
+function botRecolectarCandidatos(modo, minProb, minEv) {
+  const liga = LIGAS[ligaState.liga];
+  const todos = getAllPartidos(); // [[l, v, jornada, fecha], ...]
+  const candidatos = [];
+  for (const p of todos) {
+    const [l, v, jornada, fecha] = p;
+    if (!l || !v || l === v) continue;
+    let r;
+    try { r = mejorPickPartido(l, v); } catch (_) { continue; }
+    if (!r || !r.todos) continue;
+    // De todos los candidatos de este partido, filtrar por umbrales y quedarnos
+    // con el de mayor score del modo.
+    let mejor = null;
+    for (const c of r.todos) {
+      const prob = c.prob;
+      const ev = c.ev;
+      if (prob < minProb) continue;
+      if (ev < minEv) continue;
+      // Filtros de parleyabilidad: cuota mínima 1.20 (para que aporte al parley)
+      // y prob máxima 97% (cuotas < 1.03 no aportan nada combinadas)
+      if (c.cuota < 1.20) continue;
+      if (prob > 0.97) continue;
+      // descartar empate en fútbol (no aporta al parley "seguro")
+      if (c.mercado === '1X2' && /empate/i.test(c.seleccion) && modo === 'seguro') continue;
+      const score = botScorePick(prob, ev, modo);
+      if (!mejor || score > mejor._score) {
+        mejor = Object.assign({}, c, {
+          local: l, visitante: v, fecha: fecha || '', jornada: jornada,
+          _score: score
+        });
+      }
+    }
+    if (mejor) candidatos.push(mejor);
+  }
+  // Ordenar por score descendente
+  candidatos.sort((a, b) => b._score - a._score);
+  return candidatos;
+}
+
+// Evalúa una combinación de picks: cuota, prob indep, prob ajustada, EV, Kelly
+function botEvaluarCombinacion(picks) {
+  let cuota = 1, pIndep = 1;
+  for (const p of picks) {
+    cuota *= p.cuota;
+    pIndep *= p.prob;
+  }
+  const pAdj = Math.max(0, pIndep - BOT_RHO * pIndep * (1 - pIndep));
+  const ev = pAdj * cuota - 1;
+  // Kelly fraccional (¼ Kelly, cap 5%)
+  const b = cuota - 1;
+  let kellyFull = b > 0 ? (pAdj * b - (1 - pAdj)) / b : -1;
+  let fracc = Math.max(0, kellyFull) * 0.25;
+  if (fracc > 0.05) fracc = 0.05;
+  return { picks, cuota, pIndep, pAdj, ev, kelly: fracc };
+}
+
+// Generador de combinaciones (backtracking) con tope para evitar explosión
+function botCombinar(arr, k, maxIter, onComb) {
+  let iter = 0;
+  function rec(start, cur) {
+    if (cur.length === k) { onComb(cur.slice()); iter++; return iter >= maxIter; }
+    for (let i = start; i < arr.length; i++) {
+      cur.push(arr[i]);
+      if (rec(i + 1, cur)) return true;
+      cur.pop();
+      if (iter >= maxIter) return true;
+    }
+    return false;
+  }
+  rec(0, []);
+}
+
+// Función principal del bot
+function botGenerarParleyOptimo() {
+  const btn = document.getElementById('botRunBtn');
+  const orig = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = '⏳ Calculando...'; btn.disabled = true; }
+  const result = document.getElementById('bot-result');
+  result.style.display = 'block';
+  result.innerHTML = '<div style="padding:1rem; color:var(--muted);">🤖 Analizando todos los partidos de la temporada...</div>';
+
+  // Pequeño delay para que el UI se actualice
+  setTimeout(() => {
+    try {
+      _botRun();
+    } catch (e) {
+      result.innerHTML = '<div style="padding:1rem; color:var(--danger);">❌ Error: ' + (e.message || e) + '</div>';
+    } finally {
+      if (btn) { btn.textContent = orig; btn.disabled = false; }
+    }
+  }, 50);
+}
+
+function _botRun() {
+  const modo = document.getElementById('bot-mode').value;
+  const nLegs = parseInt(document.getElementById('bot-legs').value) || 3;
+  const minProb = (parseFloat(document.getElementById('bot-min-prob').value) || 50) / 100;
+  const minEv = (parseFloat(document.getElementById('bot-min-ev').value) || -8) / 100;
+  const result = document.getElementById('bot-result');
+
+  // 1) Recolectar candidatos
+  const cands = botRecolectarCandidatos(modo, minProb, minEv);
+  if (cands.length < 2) {
+    result.innerHTML = '<div style="padding:1rem; color:var(--danger);">❌ No hay suficientes picks que cumplan los filtros (prob ≥ ' +
+      (minProb*100).toFixed(0) + '%, EV ≥ ' + (minEv*100).toFixed(0) + '%). Relaja los umbrales.</div>';
+    return;
+  }
+
+  // 2) Tomar top M candidatos (M = max(nLegs+3, 8), capado a 15)
+  const M = Math.min(Math.max(nLegs + 3, 8), 15, cands.length);
+  const top = cands.slice(0, M);
+
+  // 3) Generar combinaciones y evaluar
+  let mejor = null;
+  let totalComb = 0;
+  const criterio = modo === 'seguro' ? 'pAdj' : (modo === 'value' ? 'ev' : 'kelly');
+  botCombinar(top, Math.min(nLegs, top.length), 5000, (comb) => {
+    totalComb++;
+    const ev = botEvaluarCombinacion(comb);
+    if (!mejor || ev[criterio] > mejor[criterio]) mejor = ev;
+  });
+
+  if (!mejor || mejor.picks.length < 2) {
+    result.innerHTML = '<div style="padding:1rem; color:var(--danger);">❌ No se pudo generar un parley con ' + nLegs + ' legs. Prueba con menos legs o umbrales más relajados.</div>';
+    return;
+  }
+
+  // 4) Asegurar que el builder esté en modo "ver todas" para que se vean los picks
+  //    OJO: loadBuilderMatches() y onBuilderModeChange() resetean builderSelections={},
+  //    así que cargamos primero los partidos, guardamos el snapshot, y reinyectamos.
+  const allMode = document.getElementById('builder-all-mode');
+  if (allMode && !allMode.checked) {
+    allMode.checked = true;
+    onBuilderModeChange(); // resetea builderSelections y renderiza la lista
+  } else {
+    loadBuilderMatches();  // resetea builderSelections y renderiza la lista
+  }
+  // Ahora la lista está renderizada con builderSelections={}. Inyectamos los picks
+  // del bot y volvemos a llamar a las funciones de render (que leen builderSelections).
+  builderSelections = {};
+  mejor.picks.forEach(p => {
+    const key = p.local + '|' + p.visitante + '|' + (p.fecha || '');
+    builderSelections[key] = {
+      mercado: p.mercado,
+      seleccion: p.seleccion,
+      prob: p.prob,
+      cuota: p.cuota,
+      ev: p.ev,
+      key: p.mercado + '::' + p.seleccion
+    };
+  });
+  // Re-aplicar el estado visual (resaltado) de los botones de los picks seleccionados
+  Object.entries(builderSelections).forEach(([partidoKey, p]) => {
+    const btns = document.querySelectorAll('#builder-matches-list .match-item');
+    btns.forEach(mi => {
+      const buttons = mi.querySelectorAll('.market-btn, button[data-key]');
+      buttons.forEach(b => {
+        const k = b.getAttribute('data-key') || b.dataset.key;
+        if (k === p.key) b.classList.add('selected');
+      });
+    });
+  });
+  updateBuilderSummary();
+  renderBuilderProbabilities();
+
+  // 5) Renderizar panel de resultado con justificación
+  botRenderResultado(mejor, cands.length, M, totalComb, modo, criterio);
+}
+
+function botRenderResultado(mejor, nCands, M, totalComb, modo, criterio) {
+  const result = document.getElementById('bot-result');
+  const p = mejor.picks;
+  const pAcierto = mejor.pAdj * 100;
+  const pIndep = mejor.pIndep * 100;
+  const evPct = mejor.ev * 100;
+  const kellyPct = mejor.kelly * 100;
+  const cuota = mejor.cuota;
+
+  // Clasificación de confianza (combina probabilidad de acierto Y EV)
+  let confianza, confColor, confEmoji;
+  const evFactor = evPct >= -5 ? 1 : (evPct >= -15 ? 0.7 : 0.4); // penaliza EV muy negativo
+  const scoreConf = pAcierto * evFactor;
+  if (scoreConf >= 35)      { confianza = 'ALTA';   confColor = '#00d4aa'; confEmoji = '🟢'; }
+  else if (scoreConf >= 18) { confianza = 'MEDIA';  confColor = '#fbbf24'; confEmoji = '🟡'; }
+  else                      { confianza = 'BAJA';   confColor = '#ef4444'; confEmoji = '🔴'; }
+
+  // Stake sugerido (¼ Kelly sobre 100u)
+  const stakeSug = mejor.kelly * 100;
+  const pago = stakeSug * cuota;
+  const gan = pago - stakeSug;
+
+  const modoLabel = { seguro: '🛡️ Seguro', balanceado: '⚖️ Balanceado', value: '💎 Value' }[modo] || modo;
+  const criterioLabel = { pAdj: 'probabilidad de acierto', ev: 'EV combinado', kelly: 'fracción Kelly' }[criterio];
+
+  let html = '<div style="border-top:1px solid rgba(0,212,170,0.25); padding-top:1rem; margin-top:.5rem;">';
+  html += '<h4 style="margin:0 0 .3rem;">🎯 Parley óptimo generado · ' + p.length + ' legs · Confianza: <span style="color:' + confColor + '">' + confEmoji + ' ' + confianza + '</span></h4>';
+  html += '<div style="font-size:.8rem; color:var(--muted); margin-bottom:.9rem;">Modo <b>' + modoLabel + '</b> · ' + nCands + ' candidatos aptos · top ' + M + ' evaluados · ' + totalComb + ' combinaciones probadas · optimizado por <b>' + criterioLabel + '</b></div>';
+
+  // Métricas combinadas
+  html += '<div class="summary-stats" style="margin-bottom:.9rem;">';
+  html += '<div class="summary-stat"><div class="lbl">P(acierto parley)</div><div class="val" style="color:#00d4aa;">' + pAcierto.toFixed(2) + '%</div><div class="hint" style="font-size:.7rem;color:var(--muted);">ajustada ρ=' + BOT_RHO + '</div></div>';
+  html += '<div class="summary-stat"><div class="lbl">P. independiente</div><div class="val">' + pIndep.toFixed(2) + '%</div><div class="hint" style="font-size:.7rem;color:var(--muted);">sin correlación</div></div>';
+  html += '<div class="summary-stat"><div class="lbl">Cuota combinada</div><div class="val">' + decimalToAmerican(cuota) + '</div><div class="hint" style="font-size:.7rem;color:var(--muted);">' + cuota.toFixed(2) + ' decimal</div></div>';
+  const evClass = evPct >= 5 ? 'pos' : (evPct >= -5 ? '' : 'neg');
+  const evSign = evPct >= 0 ? '+' : '';
+  html += '<div class="summary-stat"><div class="lbl">EV combinado</div><div class="val ' + evClass + '">' + evSign + evPct.toFixed(2) + '%</div><div class="hint" style="font-size:.7rem;color:var(--muted);">p_adj × cuota − 1</div></div>';
+  html += '<div class="summary-stat"><div class="lbl">Stake Kelly (¼)</div><div class="val" style="color:#00d4aa;">' + stakeSug.toFixed(2) + ' u</div><div class="hint" style="font-size:.7rem;color:var(--muted);">' + kellyPct.toFixed(2) + '% de 100u</div></div>';
+  html += '<div class="summary-stat"><div class="lbl">Pago potencial</div><div class="val" style="color:#00d4aa;">' + pago.toFixed(2) + ' u</div><div class="hint" style="font-size:.7rem;color:var(--muted);">stake × cuota</div></div>';
+  html += '<div class="summary-stat"><div class="lbl">Ganancia neta</div><div class="val" style="color:' + (gan>=0?'#00d4aa':'#ef4444') + ';">' + (gan>=0?'+':'') + gan.toFixed(2) + ' u</div><div class="hint" style="font-size:.7rem;color:var(--muted);">pago − stake</div></div>';
+  html += '</div>';
+
+  // Tabla de picks con justificación
+  html += '<div style="margin-top:.8rem;"><strong style="color:var(--accent); font-size:.9rem;">📋 Picks seleccionados y justificación</strong>';
+  html += '<table style="width:100%; border-collapse:collapse; font-size:.88rem; margin-top:.5rem;">';
+  html += '<thead><tr style="background:rgba(255,255,255,0.04);"><th style="padding:.5rem .6rem; text-align:left;">#</th><th style="padding:.5rem .6rem; text-align:left;">Partido</th><th style="padding:.5rem .6rem; text-align:left;">Mercado</th><th style="padding:.5rem .6rem; text-align:left;">Selección</th><th style="padding:.5rem .6rem; text-align:right;">Prob.</th><th style="padding:.5rem .6rem; text-align:right;">Cuota</th><th style="padding:.5rem .6rem; text-align:right;">EV</th><th style="padding:.5rem .6rem; text-align:left;">Etiqueta</th></tr></thead><tbody>';
+  p.forEach((pk, i) => {
+    const probPct = pk.prob * 100;
+    const evPick = pk.ev * 100;
+    let tag = '';
+    if (probPct >= 65)      tag = '<span style="color:#00d4aa; font-size:.72rem;">● favorito claro</span>';
+    else if (probPct >= 50) tag = '<span style="color:#fbbf24; font-size:.72rem;">● favorito moderado</span>';
+    else                    tag = '<span style="color:#ef4444; font-size:.72rem;">● underdog/value</span>';
+    const evP = evPick >= 0 ? '+' : '';
+    const evCl = evPick >= 5 ? 'pos' : (evPick >= -5 ? '' : 'neg');
+    html += '<tr style="border-bottom:1px solid rgba(255,255,255,0.05);">';
+    html += '<td style="padding:.45rem .6rem; color:var(--muted);">' + (i+1) + '</td>';
+    html += '<td style="padding:.45rem .6rem; font-size:.82rem;">' + pk.local + ' vs ' + pk.visitante + (pk.fecha ? '<br><span style="font-size:.7rem;color:var(--muted);">📅 ' + pk.fecha + '</span>' : '') + '</td>';
+    html += '<td style="padding:.45rem .6rem;">' + pk.mercado + '</td>';
+    html += '<td style="padding:.45rem .6rem;"><b>' + pk.seleccion + '</b></td>';
+    html += '<td style="padding:.45rem .6rem; text-align:right;"><b>' + probPct.toFixed(1) + '%</b></td>';
+    html += '<td style="padding:.45rem .6rem; text-align:right;">' + decimalToAmerican(pk.cuota) + '</td>';
+    html += '<td style="padding:.45rem .6rem; text-align:right;" class="' + evCl + '">' + evP + evPick.toFixed(1) + '%</td>';
+    html += '<td style="padding:.45rem .6rem;">' + tag + '</td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+
+  // Nota explicativa
+  html += '<div style="margin-top:.9rem; padding:.7rem .9rem; background:rgba(0,212,170,0.06); border-left:3px solid #00d4aa; border-radius:4px; font-size:.82rem; color:var(--muted);">';
+  html += '<b style="color:var(--fg);">¿Cómo funciona el bot?</b> Para cada partido de la temporada calcula todos los mercados (1X2, Over 2.5, BTTS, dobles oportunidades, etc.) con el modelo Poisson bivariante. Filtra los que cumplen tus umbrales (prob ≥ ' + (parseFloat(document.getElementById('bot-min-prob').value)||50) + '%, EV ≥ ' + (parseFloat(document.getElementById('bot-min-ev').value)||-8) + '%). Conserva el mejor pick por partido. De los ' + M + ' mejores, prueba las ' + totalComb + ' combinaciones de ' + p.length + ' legs y elige la óptima por <b>' + criterioLabel + '</b>, ajustando la probabilidad por correlación ρ=' + BOT_RHO + '.';
+  html += '</div>';
+
+  html += '</div>';
+  result.innerHTML = html;
+
+  // Scroll suave al resultado
+  result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // ============================================================
