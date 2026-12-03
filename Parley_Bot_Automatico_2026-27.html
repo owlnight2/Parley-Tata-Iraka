@@ -274,6 +274,104 @@
     .toolbar .auto-refresh { margin-left: 0; }
     .parley-card .metricas { grid-template-columns: 1fr; }
   }
+
+  /* ===== Mi parley manual ===== */
+  .my-parley {
+    background: var(--section); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; margin-bottom: 28px;
+  }
+  .my-parley h2 {
+    font-size: 1.3rem; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .my-parley .help {
+    font-size: 0.82rem; color: var(--muted); margin-bottom: 14px;
+  }
+  .my-parley .help b { color: var(--text); }
+  /* Resaltado de filas seleccionables y seleccionadas en Top picks */
+  .top-picks tr.pick-row { cursor: pointer; }
+  .top-picks tr.pick-row.selected td {
+    background: rgba(34,211,238,0.12) !important;
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .top-picks .pick-check {
+    width: 18px; height: 18px; accent-color: var(--accent);
+    cursor: pointer; vertical-align: middle;
+  }
+  /* Tarjeta de resultado del análisis manual */
+  .my-parley-result {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px; margin-top: 14px;
+  }
+  .my-parley-result.empty {
+    text-align: center; color: var(--muted); padding: 24px;
+    font-size: 0.88rem;
+  }
+  .my-parley-result .rec-badge {
+    display: inline-block; font-size: 0.75rem; font-weight: 800;
+    padding: 4px 12px; border-radius: 12px; text-transform: uppercase;
+    margin-bottom: 10px; letter-spacing: 0.04em;
+  }
+  .rec-badge.STRONG_BUY { background: rgba(52,211,153,0.2); color: var(--success); }
+  .rec-badge.BUY         { background: rgba(52,211,153,0.15); color: var(--success); }
+  .rec-badge.HOLD        { background: rgba(148,163,184,0.15); color: var(--muted); }
+  .rec-badge.AVOID       { background: rgba(251,191,36,0.15); color: var(--warning); }
+  .rec-badge.REJECT      { background: rgba(248,113,113,0.18); color: var(--error); }
+  .my-parley-result .metricas-manual {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px; margin: 12px 0;
+  }
+  .my-parley-result .mm {
+    background: var(--section); border-radius: 8px; padding: 10px;
+    text-align: center;
+  }
+  .my-parley-result .mm .v {
+    font-size: 1.15rem; font-weight: 800; font-family: 'JetBrains Mono', monospace;
+  }
+  .my-parley-result .mm .l {
+    font-size: 0.68rem; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.04em; margin-top: 2px;
+  }
+  .my-parley-result .legs-manual {
+    list-style: none; margin: 10px 0 0; padding: 0;
+    border-top: 1px solid var(--border); padding-top: 10px;
+  }
+  .my-parley-result .legs-manual li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px dashed var(--border);
+    font-size: 0.85rem;
+  }
+  .my-parley-result .legs-manual li:last-child { border-bottom: none; }
+  .my-parley-result .legs-manual .rm-btn {
+    background: rgba(248,113,113,0.12); color: var(--error);
+    border: 1px solid var(--error); border-radius: 5px;
+    padding: 2px 8px; cursor: pointer; font-size: 0.72rem;
+  }
+  .my-parley-result .legs-manual .rm-btn:hover { background: rgba(248,113,113,0.25); }
+  .my-parley-result .corr-warn {
+    background: rgba(251,191,36,0.1); border: 1px solid var(--warning);
+    color: var(--warning); border-radius: 8px; padding: 8px 12px;
+    font-size: 0.78rem; margin-top: 10px;
+  }
+  .my-parley .actions {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px;
+  }
+  .my-parley .actions button {
+    background: var(--accent); color: #0b1220; border: none;
+    padding: 8px 16px; border-radius: 8px; font-weight: 700;
+    cursor: pointer; font-size: 0.88rem;
+  }
+  .my-parley .actions button:disabled {
+    background: var(--border); color: var(--muted); cursor: not-allowed;
+  }
+  .my-parley .actions .clear-btn {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .my-parley .actions .count {
+    font-size: 0.82rem; color: var(--muted); margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+  }
 </style>
 </head>
 <body>
@@ -366,19 +464,41 @@
   <!-- Top picks del día -->
   <div class="top-picks">
     <h2>⭐ Top picks del día</h2>
+    <p class="help" style="margin-bottom:12px;font-size:0.82rem;color:var(--muted)">
+      Marca los picks que quieras combinar (mínimo 2). El bot analizará tu parley manual en la sección de abajo.
+    </p>
     <div class="table-wrap">
       <table id="topPicksTable">
         <thead>
           <tr>
+            <th style="width:36px">✓</th>
             <th>#</th><th>Evento</th><th>Liga</th><th>Mercado</th>
             <th>Selección</th><th>Prob</th><th>Cuota</th><th>EV</th>
             <th>Conf</th><th>Veredicto</th>
           </tr>
         </thead>
         <tbody id="topPicksBody">
-          <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">Cargando…</td></tr>
+          <tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px">Cargando…</td></tr>
         </tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- Mi parley manual (selección del usuario) -->
+  <div class="my-parley" id="myParleySection">
+    <h2>🎯 Mi parley manual</h2>
+    <p class="help">
+      Selecciona arriba los picks que quieres combinar. Con <b>mínimo 2</b> picks, el bot calcula:
+      cuota combinada, probabilidad de acierto, EV, fracción Kelly recomendada y detecta
+      correlaciones peligrosas (picks opuestos del mismo partido, redundancias, etc.).
+    </p>
+    <div class="actions">
+      <button id="btnAnalizarManual" disabled>📊 Analizar mi parley</button>
+      <button id="btnClearManual" class="clear-btn">🗑️ Limpiar selección</button>
+      <span class="count" id="manualCount">0 picks seleccionados</span>
+    </div>
+    <div class="my-parley-result empty" id="manualResult">
+      Marca al menos 2 picks en la tabla de arriba para ver el análisis.
     </div>
   </div>
 
@@ -406,7 +526,13 @@ async function fetchJSON(path, opts) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), opts.timeout || 15000);
   try {
-    const res = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+    const fetchOpts = {
+      signal: controller.signal,
+      headers: { 'Accept': 'application/json', ...(opts.headers || {}) },
+    };
+    if (opts.method) fetchOpts.method = opts.method;
+    if (opts.body) fetchOpts.body = opts.body;
+    const res = await fetch(url, fetchOpts);
     clearTimeout(timeout);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
@@ -496,13 +622,29 @@ function renderParleyCard(p) {
     </div>`;
 }
 
+// Picks disponibles para selección manual (cache del último fetch)
+let TOP_PICKS_CACHE = [];
+// Picks seleccionados por el usuario (clave = eventId|market|selection)
+const MANUAL_SELECTED = new Map();
+
+function pickKey(p) {
+  return [p.eventId || (p.homeTeam + '|' + p.awayTeam), p.market, p.selection].join('||');
+}
+
 function renderTopPicks(picks) {
+  TOP_PICKS_CACHE = picks || [];
   if (!picks || !picks.length) {
-    $('topPicksBody').innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">Sin picks que cumplan los filtros</td></tr>';
+    $('topPicksBody').innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px">Sin picks que cumplan los filtros</td></tr>';
+    updateManualCount();
     return;
   }
-  $('topPicksBody').innerHTML = picks.map((p, i) => `
-    <tr>
+  $('topPicksBody').innerHTML = picks.map((p, i) => {
+    const key = pickKey(p);
+    const checked = MANUAL_SELECTED.has(key) ? 'checked' : '';
+    const selCls = checked ? 'selected' : '';
+    return `
+    <tr class="pick-row ${selCls}" data-key="${escapeHtml(key)}" data-idx="${i}">
+      <td><input type="checkbox" class="pick-check" ${checked} data-key="${escapeHtml(key)}" data-idx="${i}"></td>
       <td class="num">${i + 1}</td>
       <td>${escapeHtml(p.homeTeam)} vs ${escapeHtml(p.awayTeam)}</td>
       <td>${escapeHtml(p.liga || '')}</td>
@@ -513,7 +655,171 @@ function renderTopPicks(picks) {
       <td class="num" style="color:${p.ev >= 0 ? 'var(--success)' : 'var(--error)'}">${fmt(p.ev)}%</td>
       <td class="num">${fmt(p.confidence)}</td>
       <td><span class="verdict ${p.verdict || 'HOLD'}">${escapeHtml(p.verdict || 'HOLD')}</span></td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
+
+  // Listener: click en la fila o en el checkbox
+  document.querySelectorAll('#topPicksBody .pick-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      if (e.target.tagName === 'INPUT') return; // el checkbox se maneja solo
+      const cb = row.querySelector('.pick-check');
+      cb.checked = !cb.checked;
+      togglePick(cb.dataset.key, parseInt(cb.dataset.idx, 10), cb.checked);
+    });
+  });
+  document.querySelectorAll('#topPicksBody .pick-check').forEach(cb => {
+    cb.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePick(cb.dataset.key, parseInt(cb.dataset.idx, 10), cb.checked);
+    });
+  });
+  updateManualCount();
+}
+
+function togglePick(key, idx, checked) {
+  const row = document.querySelector(`#topPicksBody .pick-row[data-key="${CSS.escape(key)}"]`);
+  if (checked) {
+    const p = TOP_PICKS_CACHE[idx];
+    if (p) MANUAL_SELECTED.set(key, p);
+    if (row) row.classList.add('selected');
+  } else {
+    MANUAL_SELECTED.delete(key);
+    if (row) row.classList.remove('selected');
+  }
+  updateManualCount();
+}
+
+function updateManualCount() {
+  const n = MANUAL_SELECTED.size;
+  $('manualCount').textContent = `${n} pick${n === 1 ? '' : 's'} seleccionado${n === 1 ? '' : 's'}`;
+  $('btnAnalizarManual').disabled = n < 2;
+}
+
+function clearManual() {
+  MANUAL_SELECTED.clear();
+  document.querySelectorAll('#topPicksBody .pick-check').forEach(cb => { cb.checked = false; });
+  document.querySelectorAll('#topPicksBody .pick-row').forEach(r => r.classList.remove('selected'));
+  $('manualResult').className = 'my-parley-result empty';
+  $('manualResult').innerHTML = 'Marca al menos 2 picks en la tabla de arriba para ver el análisis.';
+  updateManualCount();
+}
+
+const REC_LABEL = {
+  STRONG_BUY: '✅ Compra fuerte',
+  BUY: '✅ Compra',
+  HOLD: '⏸️ Mantener',
+  AVOID: '⚠️ Evitar',
+  REJECT: '❌ Rechazar',
+};
+
+function renderManualResult(analysis) {
+  const el = $('manualResult');
+  el.className = 'my-parley-result';
+  const picks = analysis.picks || [];
+  const legsHtml = picks.map((p, i) => `
+    <li>
+      <span><b>${i + 1}.</b> ${escapeHtml(p.homeTeam)} vs ${escapeHtml(p.awayTeam)} —
+        ${escapeHtml(p.market)} → <b style="color:var(--accent)">${escapeHtml(p.selection)}</b>
+        @ ${fmt(p.odds)} (prob ${fmt(p.sharpPct)}%)</span>
+      <button class="rm-btn" data-idx="${i}">Quitar</button>
+    </li>`).join('');
+
+  // Aviso de correlación peligrosa
+  let corrWarn = '';
+  if (analysis.correlatedRisk >= 70) {
+    corrWarn = `<div class="corr-warn">⚠️ <b>Riesgo de correlación alto (${analysis.correlatedRisk}/100).</b> ${
+      analysis.recommendation === 'REJECT'
+        ? 'Hay picks contradictorios del mismo partido (ej. Over y Under): el parlay se anula.'
+        : 'Hay picks redundantes del mismo evento: no aportan valor y suben la varianza.'
+    }</div>`;
+  } else if (analysis.correlatedRisk >= 40) {
+    corrWarn = `<div class="corr-warn">ℹ️ Correlación media detectada (${analysis.correlatedRisk}/100). Dos picks comparten evento o jornada: la probabilidad real es algo menor que la conjunta calculada.</div>`;
+  }
+
+  el.innerHTML = `
+    <span class="rec-badge ${analysis.recommendation}">${REC_LABEL[analysis.recommendation] || analysis.recommendation}</span>
+    <div class="metricas-manual">
+      <div class="mm"><div class="v">${analysis.legs}</div><div class="l">Picks (legs)</div></div>
+      <div class="mm"><div class="v" style="color:var(--accent)">${fmt(analysis.totalOdds)}</div><div class="l">Cuota combinada</div></div>
+      <div class="mm"><div class="v" style="color:var(--success)">${fmt(analysis.jointProb * 100, 1)}%</div><div class="l">P. acierto</div></div>
+      <div class="mm"><div class="v" style="color:${analysis.evPct >= 0 ? 'var(--success)' : 'var(--error)'}">${fmt(analysis.evPct)}%</div><div class="l">EV</div></div>
+      <div class="mm"><div class="v" style="color:var(--warning)">${fmt(analysis.kellyPct)}%</div><div class="l">Kelly ¼</div></div>
+      <div class="mm"><div class="v">${fmt(analysis.correlatedRisk)}</div><div class="l">Riesgo corr.</div></div>
+    </div>
+    ${corrWarn}
+    <ul class="legs-manual">${legsHtml}</ul>
+    <div style="margin-top:10px;font-size:0.78rem;color:var(--muted);font-family:'JetBrains Mono',monospace">
+      Análisis vía <code>POST /api/parlay/analyze</code> · ajuste por correlación ρ=0.15 · ¼ Kelly (cap 5%)
+    </div>`;
+
+  // Botones "Quitar"
+  el.querySelectorAll('.rm-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.idx, 10);
+      const p = picks[idx];
+      if (p) {
+        const key = pickKey(p);
+        MANUAL_SELECTED.delete(key);
+        const cb = document.querySelector(`#topPicksBody .pick-check[data-key="${CSS.escape(key)}"]`);
+        if (cb) { cb.checked = false; cb.closest('.pick-row').classList.remove('selected'); }
+        if (MANUAL_SELECTED.size >= 2) analizarManual();
+        else clearManualResult();
+      }
+    });
+  });
+}
+
+function clearManualResult() {
+  const el = $('manualResult');
+  el.className = 'my-parley-result empty';
+  el.innerHTML = 'Marca al menos 2 picks en la tabla de arriba para ver el análisis.';
+  updateManualCount();
+}
+
+async function analizarManual() {
+  const picks = Array.from(MANUAL_SELECTED.values());
+  if (picks.length < 2) return;
+  $('btnAnalizarManual').disabled = true;
+  $('btnAnalizarManual').textContent = 'Analizando…';
+  $('manualResult').className = 'my-parley-result empty';
+  $('manualResult').innerHTML = '<div class="loading" style="padding:20px"><div class="spinner" style="width:24px;height:24px"></div><div>Analizando parley…</div></div>';
+
+  // Adaptar al formato que espera el backend:
+  // {eventId, homeTeam, awayTeam, market, selection, publicOdds (cuota), sharpPct (prob %), confidence, verdict}
+  const payload = picks.map(p => ({
+    eventId: p.eventId || (p.homeTeam + '|' + p.awayTeam),
+    homeTeam: p.homeTeam,
+    awayTeam: p.awayTeam,
+    market: p.market,
+    selection: p.selection,
+    publicOdds: Number(p.cuota) || Number(p.odds) || 1,
+    sharpPct: Number(p.prob) || Number(p.sharpPct) || 0,
+    confidence: Number(p.confidence) || 0,
+    verdict: p.verdict || 'HOLD',
+    sportKey: p.liga || '',
+    commenceTime: p.commenceTime || null,
+  }));
+
+  try {
+    const data = await fetchJSON('/api/parlay/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ picks: payload }),
+      timeout: 20000,
+    });
+    renderManualResult(data.analysis || data);
+  } catch (err) {
+    $('manualResult').className = 'my-parley-result';
+    $('manualResult').innerHTML = `
+      <div class="rec-badge REJECT">❌ Error</div>
+      <div style="color:var(--error);font-size:0.85rem;margin-top:8px">
+        No se pudo analizar el parlay: ${escapeHtml(err.message)}<br>
+        Backend esperado en: <code>${baseUrl()}</code>
+      </div>`;
+  } finally {
+    $('btnAnalizarManual').disabled = MANUAL_SELECTED.size < 2;
+    $('btnAnalizarManual').textContent = '📊 Analizar mi parley';
+  }
 }
 
 function escapeHtml(s) {
@@ -592,6 +898,10 @@ $('autoRefresh').addEventListener('change', setupAutoRefresh);
 [$('fLeague'), $('fLegs'), $('fMinProb'), $('fMinEv')].forEach(el => {
   el.addEventListener('change', generar);
 });
+
+// Listeners del parley manual
+$('btnAnalizarManual').addEventListener('click', analizarManual);
+$('btnClearManual').addEventListener('click', clearManual);
 
 // Primera carga
 generar();
