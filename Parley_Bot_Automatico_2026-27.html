@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🤖 Bot Parley Automático · Tata Iraka & Linemate · 2026-27</title>
+<meta name="description" content="Parleys generados automáticamente por el bot del backend Smart Money: modos Seguro, Balanceado y Value, con auto-refresh.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1220;
+    --section: #111a2e;
+    --card: #131d33;
+    --card-hover: #1a2640;
+    --border: #243352;
+    --accent: #22d3ee;
+    --accent-2: #6366f1;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --error: #f87171;
+    --info: #60a5fa;
+    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --shadow-hover: 0 18px 40px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(34, 211, 238, 0.10), transparent),
+      radial-gradient(ellipse 60% 50% at 90% 100%, rgba(99, 102, 241, 0.08), transparent),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    padding: 16px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  /* Nav superior */
+  nav.topnav {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 10px 0; margin-bottom: 18px;
+    align-items: center;
+  }
+  nav.topnav a {
+    padding: 7px 13px; border-radius: 8px;
+    background: #1a2437; border: 1px solid #1f2937;
+    color: #e5e7eb; text-decoration: none; font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  nav.topnav a.active {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    border-color: var(--accent); color: #06121f; font-weight: 700;
+  }
+  nav.topnav .spacer { flex: 1; }
+  nav.topnav .live {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.85rem; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  nav.topnav .live .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--success); animation: pulse 1.6s ease-in-out infinite;
+  }
+  nav.topnav .live.offline .dot { background: var(--error); animation: none; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* Header */
+  header.hero {
+    background: linear-gradient(135deg, var(--section) 0%, var(--card) 100%);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px 26px; margin-bottom: 22px;
+    box-shadow: var(--shadow-card);
+  }
+  header.hero h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px; letter-spacing: -0.02em;
+  }
+  header.hero p { color: var(--muted); font-size: 1rem; max-width: 720px; }
+  header.hero .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px; margin-top: 18px;
+  }
+  header.hero .stat {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px;
+  }
+  header.hero .stat .v {
+    font-family: 'JetBrains Mono', monospace; font-size: 1.25rem;
+    font-weight: 700; color: var(--accent);
+  }
+  header.hero .stat .l {
+    font-size: 0.75rem; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Toolbar de filtros */
+  .toolbar {
+    background: var(--section); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px; margin-bottom: 22px;
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: end;
+  }
+  .toolbar .field { display: flex; flex-direction: column; gap: 4px; }
+  .toolbar label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .toolbar select, .toolbar input[type="number"] {
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; font-size: 0.9rem;
+    font-family: 'JetBrains Mono', monospace;
+    min-width: 90px;
+  }
+  .toolbar button {
+    background: linear-gradient(135deg, var(--accent) 0%, #0891b2 100%);
+    color: #06121f; border: none; border-radius: 8px;
+    padding: 8px 18px; font-weight: 700; cursor: pointer;
+    font-size: 0.9rem; transition: transform 0.15s;
+  }
+  .toolbar button:hover { transform: translateY(-1px); }
+  .toolbar .auto-refresh {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.85rem; color: var(--muted);
+    margin-left: auto;
+  }
+  .toolbar .auto-refresh input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+  /* Grid de los 3 parleys */
+  .parleys-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 18px; margin-bottom: 28px;
+  }
+  .parley-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    box-shadow: var(--shadow-card); transition: all 0.2s;
+    display: flex; flex-direction: column;
+  }
+  .parley-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--accent); }
+  .parley-card.seguro { border-top: 4px solid var(--success); }
+  .parley-card.balanceado { border-top: 4px solid var(--accent); }
+  .parley-card.value { border-top: 4px solid var(--warning); }
+  .parley-card.not-found { border-top: 4px solid var(--error); opacity: 0.85; }
+
+  .parley-card .modo-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+  }
+  .parley-card .modo-title {
+    font-size: 1.15rem; font-weight: 700;
+  }
+  .parley-card .confianza {
+    font-size: 0.75rem; padding: 3px 10px; border-radius: 12px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .confianza.ALTA { background: rgba(52, 211, 153, 0.18); color: var(--success); border: 1px solid var(--success); }
+  .confianza.MEDIA { background: rgba(251, 191, 36, 0.18); color: var(--warning); border: 1px solid var(--warning); }
+  .confianza.BAJA { background: rgba(248, 113, 113, 0.18); color: var(--error); border: 1px solid var(--error); }
+
+  .parley-card .metricas {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin-bottom: 16px;
+  }
+  .parley-card .metrica {
+    background: var(--bg); border-radius: 8px; padding: 8px 10px;
+    border: 1px solid var(--border);
+  }
+  .parley-card .metrica .v {
+    font-family: 'JetBrains Mono', monospace; font-size: 1.1rem;
+    font-weight: 700; color: var(--accent);
+  }
+  .parley-card .metrica .l {
+    font-size: 0.7rem; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .parley-card .metrica.highlight .v { color: var(--success); }
+
+  .parley-card .picks { list-style: none; margin-top: 4px; }
+  .parley-card .picks li {
+    padding: 10px 0; border-bottom: 1px dashed var(--border);
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .parley-card .picks li:last-child { border-bottom: none; }
+  .parley-card .picks .n {
+    display: inline-block; width: 22px; height: 22px;
+    background: var(--accent); color: #06121f;
+    border-radius: 50%; text-align: center; line-height: 22px;
+    font-size: 0.75rem; font-weight: 700; margin-right: 6px;
+  }
+  .parley-card .picks .teams { font-size: 0.95rem; font-weight: 600; }
+  .parley-card .picks .sel {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+    color: var(--accent);
+  }
+  .parley-card .picks .meta {
+    font-size: 0.78rem; color: var(--muted);
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .parley-card .picks .meta b { color: var(--text); }
+
+  .parley-card .empty {
+    text-align: center; color: var(--muted); padding: 30px 10px;
+    font-size: 0.9rem;
+  }
+  .parley-card .reason {
+    background: rgba(248, 113, 113, 0.1); border: 1px solid var(--error);
+    color: var(--error); border-radius: 8px; padding: 10px 14px;
+    font-size: 0.85rem; margin-top: 6px;
+  }
+
+  /* Top picks del día */
+  .top-picks {
+    background: var(--section); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; margin-bottom: 28px;
+  }
+  .top-picks h2 {
+    font-size: 1.3rem; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .top-picks .table-wrap { overflow-x: auto; }
+  .top-picks table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .top-picks th, .top-picks td {
+    padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border);
+  }
+  .top-picks th {
+    color: var(--muted); font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.05em; font-weight: 600;
+    position: sticky; top: 0; background: var(--section);
+  }
+  .top-picks tr:hover td { background: var(--card-hover); }
+  .top-picks .num { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-weight: 700; }
+  .top-picks .verdict {
+    font-size: 0.72rem; padding: 2px 8px; border-radius: 10px;
+    font-weight: 700; text-transform: uppercase;
+  }
+  .verdict.BUY { background: rgba(52,211,153,0.15); color: var(--success); }
+  .verdict.WATCH { background: rgba(96,165,250,0.15); color: var(--info); }
+  .verdict.HOLD { background: rgba(148,163,184,0.15); color: var(--muted); }
+  .verdict.AVOID { background: rgba(248,113,113,0.15); color: var(--error); }
+
+  /* Footer */
+  footer {
+    text-align: center; color: var(--muted); font-size: 0.82rem;
+    padding: 20px 0; border-top: 1px solid var(--border); margin-top: 30px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer code { font-family: 'JetBrains Mono', monospace; background: var(--section); padding: 2px 6px; border-radius: 4px; }
+
+  /* Loading + error */
+  .loading {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .loading .spinner {
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; width: 36px; height: 36px;
+    margin: 0 auto 14px; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-banner {
+    background: rgba(248,113,113,0.1); border: 1px solid var(--error);
+    color: var(--error); border-radius: 10px; padding: 14px 18px;
+    margin-bottom: 22px; font-size: 0.9rem;
+  }
+  .error-banner b { display: block; margin-bottom: 4px; }
+
+  @media (max-width: 640px) {
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .toolbar .auto-refresh { margin-left: 0; }
+    .parley-card .metricas { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Nav superior -->
+  <nav class="topnav">
+    <a href="index.html">🏠 Inicio</a>
+    <a href="Parley_Tata_Iraka_2026-27.html">🎯 Tata Iraka</a>
+    <a href="Parley_Linemate_2026-27.html">📊 Linemate</a>
+    <a href="Sistema_Dinero_Inteligente_Polymarket_2026-27.html">🐋 Polymarket</a>
+    <a href="Parley_Bot_Automatico_2026-27.html" class="active">🤖 Bot Automático</a>
+    <span class="spacer"></span>
+    <span class="live" id="liveStatus">
+      <span class="dot"></span>
+      <span id="liveText">Conectando…</span>
+    </span>
+  </nav>
+
+  <!-- Header / Hero -->
+  <header class="hero">
+    <h1>🤖 Bot Parley Automático</h1>
+    <p>Selección automática de los mejores parlays generados por el motor Smart Money del backend. El bot analiza todos los picks de las 15 ligas, descarta los correlacionados y elige la combinación óptima en 3 modos: <b>Seguro</b> (máxima probabilidad), <b>Balanceado</b> (fracción Kelly) y <b>Value</b> (máximo EV).</p>
+    <div class="stats">
+      <div class="stat"><div class="v" id="statPicks">—</div><div class="l">Picks analizados</div></div>
+      <div class="stat"><div class="v" id="statLigas">—</div><div class="l">Ligas activas</div></div>
+      <div class="stat"><div class="v" id="statEventos">—</div><div class="l">Eventos aptos</div></div>
+      <div class="stat"><div class="v" id="statUpdated">—</div><div class="l">Última actualización</div></div>
+    </div>
+  </header>
+
+  <!-- Toolbar de filtros -->
+  <div class="toolbar">
+    <div class="field">
+      <label for="fLeague">Liga</label>
+      <select id="fLeague">
+        <option value="">Todas</option>
+        <option value="LaLiga">LaLiga</option>
+        <option value="Premier">Premier</option>
+        <option value="SerieA">Serie A</option>
+        <option value="Bundesliga">Bundesliga</option>
+        <option value="Ligue1">Ligue 1</option>
+        <option value="NFL">NFL</option>
+        <option value="NBA">NBA</option>
+        <option value="MLB">MLB</option>
+        <option value="NHL">NHL</option>
+        <option value="UCL">Champions</option>
+        <option value="UEL">Europa League</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fLegs">Nº legs</label>
+      <select id="fLegs">
+        <option value="2">2</option>
+        <option value="3" selected>3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fMinProb">Prob mín %</label>
+      <input type="number" id="fMinProb" value="55" min="0" max="100" step="5">
+    </div>
+    <div class="field">
+      <label for="fMinEv">EV mín %</label>
+      <input type="number" id="fMinEv" value="-5" min="-50" max="50" step="1">
+    </div>
+    <button id="btnGenerar">🔄 Generar</button>
+    <label class="auto-refresh">
+      <input type="checkbox" id="autoRefresh" checked>
+      Auto-refresh 60s
+    </label>
+  </div>
+
+  <!-- Banner de error (oculto por defecto) -->
+  <div class="error-banner" id="errorBanner" style="display:none;">
+    <b>⚠️ No se pudo conectar con el backend</b>
+    <span id="errorMsg"></span>
+  </div>
+
+  <!-- Grid de los 3 parleys -->
+  <div class="parleys-grid" id="parleysGrid">
+    <div class="loading">
+      <div class="spinner"></div>
+      <div>Consultando el backend y generando parleys…</div>
+    </div>
+  </div>
+
+  <!-- Top picks del día -->
+  <div class="top-picks">
+    <h2>⭐ Top picks del día</h2>
+    <div class="table-wrap">
+      <table id="topPicksTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Evento</th><th>Liga</th><th>Mercado</th>
+            <th>Selección</th><th>Prob</th><th>Cuota</th><th>EV</th>
+            <th>Conf</th><th>Veredicto</th>
+          </tr>
+        </thead>
+        <tbody id="topPicksBody">
+          <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">Cargando…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <p>🤖 Bot Parley Automático · Generado por el backend Smart Money</p>
+    <p style="margin-top:6px">Endpoint: <code>GET /api/parlay/parleys-automaticos</code> · Ajuste por correlación ρ=0.15 · ¼ Kelly (cap 5%)</p>
+    <p style="margin-top:10px"><a href="Parley_Tata_Iraka_2026-27.html">← Volver a Tata Iraka</a> · <a href="Parley_Linemate_2026-27.html">← Volver a Linemate</a></p>
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+// CONFIGURACIÓN BACKEND SMART MONEY
+// ============================================================
+window.SM_BACKEND_URL = 'https://parley-smartmoney-backend.onrender.com';
+
+function baseUrl() {
+  return (window.SM_BACKEND_URL || 'http://localhost:8787').replace(/\/+$/, '');
+}
+
+async function fetchJSON(path, opts) {
+  opts = opts || {};
+  const url = baseUrl() + path;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), opts.timeout || 15000);
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+    clearTimeout(timeout);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error('HTTP ' + res.status + ': ' + (body.error || res.statusText));
+    }
+    return await res.json();
+  } catch (err) {
+    clearTimeout(timeout);
+    throw err;
+  }
+}
+
+// ============================================================
+// Estado y renderizado
+// ============================================================
+const $ = (id) => document.getElementById(id);
+let refreshTimer = null;
+
+function fmt(n, dec = 2) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return Number(n).toFixed(dec);
+}
+
+function setLive(online, msg) {
+  const el = $('liveStatus');
+  const txt = $('liveText');
+  if (online) { el.classList.remove('offline'); txt.textContent = msg || 'En vivo'; }
+  else { el.classList.add('offline'); txt.textContent = msg || 'Sin conexión'; }
+}
+
+function showError(msg) {
+  $('errorBanner').style.display = 'block';
+  $('errorMsg').textContent = msg;
+}
+function hideError() { $('errorBanner').style.display = 'none'; }
+
+function renderParleyCard(p) {
+  const modoCls = p.modo || '';
+  const foundCls = p.found ? modoCls : 'not-found';
+  const conf = p.confianza || '—';
+  const modoLabel = p.modoLabel || p.modo || '';
+
+  let metricasHtml = '';
+  let picksHtml = '';
+
+  if (p.found && p.metricas) {
+    const m = p.metricas;
+    metricasHtml = `
+      <div class="metricas">
+        <div class="metrica highlight"><div class="v">${fmt(m.probAcierto)}%</div><div class="l">P. acierto</div></div>
+        <div class="metrica"><div class="v">${fmt(m.cuotaCombinada)}</div><div class="l">Cuota</div></div>
+        <div class="metrica"><div class="v" style="color:var(--success)">${fmt(m.evCombinado)}%</div><div class="l">EV</div></div>
+        <div class="metrica"><div class="v" style="color:var(--warning)">${fmt(m.kellyPct)}%</div><div class="l">Kelly</div></div>
+        <div class="metrica"><div class="v">${fmt(m.stakeSugerido)}u</div><div class="l">Stake sug.</div></div>
+        <div class="metrica"><div class="v" style="color:var(--success)">${fmt(m.pagoPotencial)}u</div><div class="l">Pago pot.</div></div>
+      </div>`;
+
+    picksHtml = '<ul class="picks">' + p.picks.map(pk => `
+      <li>
+        <div><span class="n">${pk.n}</span><span class="teams">${escapeHtml(pk.homeTeam)} vs ${escapeHtml(pk.awayTeam)}</span></div>
+        <div class="sel">${escapeHtml(pk.market)} → ${escapeHtml(pk.selection)} @ ${fmt(pk.cuota)}</div>
+        <div class="meta">
+          <span>📊 <b>${fmt(pk.prob)}%</b></span>
+          <span>💰 <b>${fmt(pk.cuota)}</b></span>
+          <span>📈 EV <b>${fmt(pk.ev)}%</b></span>
+          ${pk.liga ? `<span>🏆 ${escapeHtml(pk.liga)}</span>` : ''}
+          <span>🏷️ ${escapeHtml(pk.etiqueta || '')}</span>
+        </div>
+      </li>`).join('') + '</ul>';
+  } else {
+    picksHtml = `
+      <div class="empty">⚠️ No se pudo generar parley en este modo</div>
+      <div class="reason">${escapeHtml(p.reason || 'Sin combinación válida con los filtros actuales. Prueba a relajar los umbrales (prob mínima más baja, EV más negativo) o reduce el número de legs.')}</div>`;
+  }
+
+  return `
+    <div class="parley-card ${foundCls}">
+      <div class="modo-header">
+        <div class="modo-title">${modoLabel}</div>
+        ${p.found ? `<span class="confianza ${conf}">${p.confianzaEmoji || ''} ${conf}</span>` : '<span class="confianza BAJA">🔴 N/A</span>'}
+      </div>
+      ${metricasHtml}
+      ${picksHtml}
+      ${p.found && p.meta ? `<div style="margin-top:10px;font-size:0.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace">
+        ${p.meta.candidatosAptos} candidatos · ${p.meta.topEvaluados} top · ${p.meta.combinacionesProbadas} comb. probadas
+      </div>` : ''}
+    </div>`;
+}
+
+function renderTopPicks(picks) {
+  if (!picks || !picks.length) {
+    $('topPicksBody').innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">Sin picks que cumplan los filtros</td></tr>';
+    return;
+  }
+  $('topPicksBody').innerHTML = picks.map((p, i) => `
+    <tr>
+      <td class="num">${i + 1}</td>
+      <td>${escapeHtml(p.homeTeam)} vs ${escapeHtml(p.awayTeam)}</td>
+      <td>${escapeHtml(p.liga || '')}</td>
+      <td>${escapeHtml(p.market)}</td>
+      <td><b style="color:var(--accent)">${escapeHtml(p.selection)}</b></td>
+      <td class="num">${fmt(p.prob)}%</td>
+      <td class="num">${fmt(p.cuota)}</td>
+      <td class="num" style="color:${p.ev >= 0 ? 'var(--success)' : 'var(--error)'}">${fmt(p.ev)}%</td>
+      <td class="num">${fmt(p.confidence)}</td>
+      <td><span class="verdict ${p.verdict || 'HOLD'}">${escapeHtml(p.verdict || 'HOLD')}</span></td>
+    </tr>`).join('');
+}
+
+function escapeHtml(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+async function generar() {
+  hideError();
+  $('parleysGrid').innerHTML = '<div class="loading"><div class="spinner"></div><div>Consultando el backend y generando parleys…</div></div>';
+
+  const league = $('fLeague').value;
+  const numLegs = $('fLegs').value;
+  const minProb = $('fMinProb').value;
+  const minEv = $('fMinEv').value;
+
+  const params = new URLSearchParams({ numLegs, minProb, minEv });
+  if (league) params.set('league', league);
+
+  try {
+    const data = await fetchJSON('/api/parlay/parleys-automaticos?' + params.toString(), { timeout: 20000 });
+    setLive(true, 'En vivo · ' + (data.demoMode !== false ? 'DEMO' : 'LIVE'));
+
+    // Stats
+    $('statPicks').textContent = data.totalPicksAnalizados ?? '—';
+    $('statLigas').textContent = data.ligasActivas ?? '—';
+    $('statEventos').textContent = data.eventosAptos ?? '—';
+    const d = new Date(data.generadoEn || Date.now());
+    $('statUpdated').textContent = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    // Parleys
+    const parleys = data.parleys || [];
+    if (!parleys.length) {
+      $('parleysGrid').innerHTML = '<div class="loading">El backend no devolvió parleys</div>';
+    } else {
+      $('parleysGrid').innerHTML = parleys.map(renderParleyCard).join('');
+    }
+
+    // Top picks
+    renderTopPicks(data.topPicks || []);
+
+  } catch (err) {
+    setLive(false, 'Sin conexión');
+    showError(err.message + ' — Verifica que el backend esté desplegado en ' + baseUrl());
+    $('parleysGrid').innerHTML = `
+      <div class="parley-card not-found" style="grid-column:1/-1">
+        <div class="empty">❌ No se pudo contactar con el backend</div>
+        <div class="reason">${escapeHtml(err.message)}<br><br>
+        Backend esperado en: <code>${baseUrl()}</code><br>
+        Si estás en local, arranca el backend con <code>npm start</code> en <code>backend/</code>.
+        </div>
+      </div>`;
+  }
+}
+
+// ============================================================
+// Auto-refresh
+// ============================================================
+function setupAutoRefresh() {
+  if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+  if ($('autoRefresh').checked) {
+    refreshTimer = setInterval(generar, 60000);
+  }
+}
+
+// ============================================================
+// Init
+// ============================================================
+$('btnGenerar').addEventListener('click', generar);
+$('autoRefresh').addEventListener('change', setupAutoRefresh);
+[$('fLeague'), $('fLegs'), $('fMinProb'), $('fMinEv')].forEach(el => {
+  el.addEventListener('change', generar);
+});
+
+// Primera carga
+generar();
+setupAutoRefresh();
+</script>
+</body>
+</html>
