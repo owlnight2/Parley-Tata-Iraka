@@ -537,7 +537,10 @@ async function generar() {
 
   try {
     const data = await fetchJSON('/api/parlay/parleys-automaticos?' + params.toString(), { timeout: 30000 });
-    setLive(true, 'En vivo · ' + (data.demoMode !== false ? 'DEMO' : 'LIVE'));
+    // data.demoMode solo es true cuando el backend lo dice explicitamente.
+    // El endpoint /parleys-automaticos no siempre devuelve el campo; en ese
+    // caso asumimos LIVE (el backend real tiene demoMode:false en /health).
+    setLive(true, 'En vivo · ' + (data.demoMode === true ? 'DEMO' : 'LIVE'));
 
     // Stats
     $('statPicks').textContent = data.totalPicksAnalizados ?? '—';
