@@ -394,7 +394,7 @@
 // ============================================================
 // CONFIGURACIÓN BACKEND SMART MONEY
 // ============================================================
-window.SM_BACKEND_URL = 'https://parley-smartmoney-backend.onrender.com';
+window.SM_BACKEND_URL = 'https://tatairaka.onrender.com';
 
 function baseUrl() {
   return (window.SM_BACKEND_URL || 'http://localhost:8787').replace(/\/+$/, '');
@@ -536,7 +536,7 @@ async function generar() {
   if (league) params.set('league', league);
 
   try {
-    const data = await fetchJSON('/api/parlay/parleys-automaticos?' + params.toString(), { timeout: 20000 });
+    const data = await fetchJSON('/api/parlay/parleys-automaticos?' + params.toString(), { timeout: 30000 });
     setLive(true, 'En vivo · ' + (data.demoMode !== false ? 'DEMO' : 'LIVE'));
 
     // Stats

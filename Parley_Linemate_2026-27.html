@@ -1080,9 +1080,9 @@
 // CONFIGURACIÓN BACKEND SMART MONEY
 // ============================================================
 // URL del backend. Cámbiala en producción:
-//   window.SM_BACKEND_URL = 'https://parley-smartmoney-backend.onrender.com';
+//   window.SM_BACKEND_URL = 'https://tatairaka.onrender.com';
 // En desarrollo, usa http://localhost:8787
-window.SM_BACKEND_URL = 'https://parley-smartmoney-backend.onrender.com';
+window.SM_BACKEND_URL = 'https://tatairaka.onrender.com';
 
 // ============================================================
 // smLiveClient.js — Cliente del backend Smart Money en vivo
@@ -1107,7 +1107,7 @@ var SM_LIVE = (function () {
     opts = opts || {};
     const url = baseUrl() + path;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), opts.timeout || 8000);
+    const timeout = setTimeout(() => controller.abort(), opts.timeout || 15000);
     try {
       const res = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
       clearTimeout(timeout);
@@ -1135,7 +1135,7 @@ var SM_LIVE = (function () {
   }
 
   async function health() {
-    return await fetchJSON('/health', { timeout: 3000 });
+    return await fetchJSON('/health', { timeout: 8000 });
   }
 
   // Comprueba si el backend está disponible (con timeout corto)
@@ -3927,7 +3927,7 @@ window.addEventListener('DOMContentLoaded', function () {
       return Promise.resolve(cache[key].data);
     }
     var url = TSDB_BASE + '/eventsday.php?d=' + fechaISO + '&l=' + encodeURIComponent(ligaId) + '&s=' + encodeURIComponent(ligaId);
-    return fetchJSON(url, 8000).then(function (data) {
+    return fetchJSON(url, 15000).then(function (data) {
       cache[key] = { ts: Date.now(), data: data };
       return data;
     });
